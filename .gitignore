@@ -1,0 +1,12 @@
+datos_privados/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.env.*
+.streamlit/secrets.toml
+*.srt
+*.zip
+
+datos_reextraccion/
+Anime_Finder_IA_Datos_Reextraccion.zip
