@@ -1,4 +1,6 @@
 from pathlib import Path
+from html import escape
+from urllib.parse import urlsplit
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -8,15 +10,77 @@ from motor import PESOS, MODALIDADES, NOMBRE_MODELO, cargar_perfiles, ordenar, b
 
 BASE = Path(__file__).resolve().parent
 DATOS = BASE / "datos_privados"
+RESULTADOS = BASE / "resultados"
+FIGURAS = BASE / "visualizaciones"
+EVALUACION = BASE / "evaluacion_final"
 ETIQUETAS = {"metadata": "Metadatos", "texto": "Texto escrito", "audiovisual": "Transcripciones"}
 st.set_page_config(page_title="Anime Finder IA", page_icon="🔎", layout="wide")
 st.markdown("""<style>
-.block-container {max-width: 1280px; padding-top: 2rem;}
-[data-testid="stSidebar"] {border-right: 1px solid #36324a;}
-[data-testid="stMetric"] {padding: 0.6rem;}
+.block-container {max-width: 1480px; padding-top: 4.5rem; padding-bottom: 3rem;}
+[data-testid="stSidebar"] {border-right: 1px solid #342942;}
+[data-testid="stMetric"] {padding: .8rem 1rem; border: 1px solid #392e4e; border-radius: 12px; background: #1c1829;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 15px;}
+[data-testid="stForm"] {border: 1px solid #44325b; border-radius: 16px; padding: 1.15rem; background: #191526;}
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {font-weight: 650; border-radius: 9px;}
+.af-hero {background: linear-gradient(115deg,#231637,#362357 65%,#241c3d); border: 1px solid #543b79; border-radius: 20px; padding: 1.35rem 1.6rem; margin-bottom: .35rem;}
+.af-hero .eyebrow {color:#c4b5fd; letter-spacing:.12em; font-size:.75rem; font-weight:700;}
+.af-hero h1 {margin:.3rem 0; font-size:clamp(1.7rem,4vw,2.7rem); color:#f8f6ff; line-height:1.15;}
+.af-hero p {color:#d8cde9; margin:.6rem 0 0; max-width: 760px;}
+[data-testid="stImage"] img {border-radius:10px;}
+.stFormSubmitButton > button[kind="primary"] {color:#201433;}
+.af-poster {width:100%; height:clamp(210px, 22vw, 320px); display:flex; align-items:center; justify-content:center; background:#110e19; border-radius:12px; overflow:hidden; position:relative;}
+.af-poster img {height:100%; width:100%; object-fit:contain; display:block;}
+.af-rank {position:absolute; top:10px; left:10px; background:#201433; color:#f5f1fc; border:1px solid #6c5097; border-radius:8px; padding:4px 9px; font-size:.8rem; font-weight:700;}
+.af-placeholder {color:#b4a8c9; font-size:.85rem;}
+.af-card-title {font-size:1.04rem; font-weight:700; color:#f5f1fc; line-height:1.32; height:3.96em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; margin:.65rem 0 .25rem; overflow-wrap:anywhere;}
+.af-card-meta {font-size:.82rem; color:#c7bdd8; min-height:2.6em; line-height:1.3;}
+.af-card-score {font-size:.9rem; font-weight:600; color:#e4d3ff; margin:.4rem 0;}
+.af-card-tags {font-size:.82rem; color:#c7bdd8; height:2.7em; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
+@media (max-width:640px) {.block-container {padding-top:4rem;} .af-poster {height:260px;}}
+
 </style>""", unsafe_allow_html=True)
-st.title("Anime Finder IA")
-st.caption("Descubre historias a tu medida · V2 · TFM de Data Science")
+
+
+def cabecera(etiqueta, titulo, descripcion):
+    # Solo se utiliza con textos fijos definidos en el código.
+    st.markdown(f'<div class="af-hero"><div class="eyebrow">{etiqueta}</div><h1>{titulo}</h1><p>{descripcion}</p></div>', unsafe_allow_html=True)
+
+
+
+def tarjeta_catalogo(ficha, puesto):
+    """Presentación únicamente: no modifica los valores del ranking."""
+    titulo = escape(str(ficha["title"]), quote=True)
+    imagen = ficha.get("picture")
+    poster = '<span class="af-placeholder">Sin portada disponible</span>'
+    if isinstance(imagen, str):
+        try:
+            partes = urlsplit(imagen)
+            if partes.scheme == "https" and partes.hostname and not partes.username and not partes.password:
+                url = escape(imagen, quote=True)
+                poster = f'<img src="{url}" alt="Portada de {titulo}" loading="lazy" referrerpolicy="no-referrer">'
+        except ValueError:
+            pass
+    anio = int(ficha["animeSeason.year"]) if pd.notna(ficha["animeSeason.year"]) else "Sin dato"
+    episodios = int(ficha["episodes"]) if pd.notna(ficha["episodes"]) and ficha["episodes"] > 0 else "Sin dato"
+    formato = escape(str(FORMATOS.get(ficha['type'], ficha['type'])))
+    calificacion = ficha["score.arithmeticGeometricMean"]
+    nota = f"{calificacion:.2f}/10" if pd.notna(calificacion) else "Sin puntuación"
+    temas = ", ".join(lista(ficha.get("etiquetas_cercanas", ficha.get("tags")))[:3]) or "Sin etiquetas"
+    ranking = f" · Ranking {ficha['ranking']:.3f}" if "ranking" in ficha else ""
+    return (f'<div class="af-poster">{poster}<span class="af-rank">#{puesto}</span></div>'
+            f'<div class="af-card-title" title="{titulo}">{titulo}</div>'
+            f'<div class="af-card-meta">{formato} · {anio} · Episodios: {episodios}</div>'
+            f'<div class="af-card-score">★ {nota}{ranking}</div>'
+            f'<div class="af-card-tags" title="{escape(temas, quote=True)}">{escape(temas)}</div>')
+
+def mostrar_figura(archivo, titulo, lectura):
+    ruta = FIGURAS / archivo
+    if ruta.exists():
+        st.subheader(titulo)
+        st.image(str(ruta), use_container_width=True)
+        st.caption(lectura)
+    else:
+        st.info(f"Figura no disponible: {archivo}")
 
 @st.cache_resource
 def cargar_modelo():
@@ -47,16 +111,22 @@ def cargar_evidencias():
 def cargar_catalogo():
     return preparar_catalogo(pd.read_json(DATOS / "catalogo_animes.json"))
 
-seccion = st.sidebar.radio("Navegación", ["Recomendador IA", "Explorar catálogo", "Resultados del TFM"])
-st.sidebar.info("Prototipo local de investigación. No publicar los datos privados sin revisar los permisos.")
+st.sidebar.title("Anime Finder IA")
+st.sidebar.caption("EXPLORACIÓN SEMÁNTICA · TFM")
+seccion = st.sidebar.radio("Navegación", ["Buscador IA", "Laboratorio IA", "Investigación", "Sobre el proyecto"], index=0)
+st.sidebar.divider()
+st.sidebar.caption("Data Science con IA · The Big School")
+st.sidebar.info("Prototipo académico. La búsqueda utiliza un modelo semántico local; los resultados son orientativos.")
+st.sidebar.markdown("[Repositorio y documentación](https://github.com/yerai61995-commits/Anime-Finder-IA-TFM)")
 
-if seccion == "Recomendador IA":
+if seccion == "Laboratorio IA":
+    cabecera("EXPERIMENTO ACADÉMICO", "Laboratorio IA", "Compara el aporte de metadatos, fuentes escritas y transcripciones sobre las 11 obras investigadas.")
     try:
         animes, perfiles, metadata = cargar_datos()
     except (OSError, ValueError, KeyError) as error:
         st.error(f"No se pudieron cargar los perfiles: {error}")
         st.stop()
-    st.header("Encuentra tu próximo anime")
+    st.subheader("Comparación M1 · M2 · M3")
     st.caption(f"Recomendaciones semánticas sobre {len(animes)} series investigadas. Las puntuaciones no son porcentajes de compatibilidad.")
     with st.form("consulta_form"):
         consulta = st.text_area("¿Qué te gustaría ver?", placeholder="Quiero una aventura de fantasía con magia y amistades profundas.", max_chars=800)
@@ -129,31 +199,39 @@ if seccion == "Recomendador IA":
                                     fuente = fuentes.loc[identificador]
                                     st.write(f"Fuente: {fuente['titulo']}")
                                     st.write(fuente["url"])
-elif seccion == "Explorar catálogo":
-    st.header("Descubre nuevas series")
+elif seccion == "Buscador IA":
+    cabecera("DESCUBRE TU PRÓXIMA HISTORIA", "¿Qué anime te apetece ver?", "Describe una historia, un personaje o una temática. La búsqueda semántica compara el significado de tu consulta con argumentos y etiquetas disponibles.")
     try:
         catalogo = cargar_catalogo()
     except (OSError, ValueError, KeyError) as error:
-        st.error(f"Catálogo no disponible: {error}")
+        st.error(f"Catálogo local no disponible: {error}")
+        st.info("La sección Investigación se puede consultar sin los datos privados. Para buscar, prepara los archivos de documentacion/DATOS_LOCALES.md.")
         st.stop()
-    st.caption(f"{len(catalogo):,} registros · búsqueda por etiquetas, títulos o argumentos. Experimental: independiente de M1–M3.")
     ruta_narrativa = DATOS / "enriquecimiento_500" / "catalogo_enriquecido_500.json"
     propuestas = {}
+    auditoria = None
     muestra = catalogo.iloc[:0].copy()
     if ruta_narrativa.exists():
         try:
             propuestas, auditoria = cargar_propuestas(ruta_narrativa)
             muestra = asociar_catalogo(catalogo, propuestas)
             muestra = muestra.loc[~muestra['_adulto'] & muestra['tags'].map(bool)]
-            st.caption(f"Muestra narrativa experimental: {len(muestra)} registros elegibles · {muestra['qid_narrativa'].nunique()} QID distintos. Argumentos de obra o adaptación, no necesariamente de la temporada.")
-            with st.expander("Registro de revisión narrativa"):
-                st.dataframe(auditoria, hide_index=True)
-                st.download_button("Exportar revisión CSV", auditoria.to_csv(index=False).encode('utf-8-sig'), "revision_narrativa.csv", "text/csv")
         except (OSError, ValueError, KeyError) as error:
             st.warning(f"Muestra narrativa no disponible: {error}")
     else:
         st.info("No se encontró el archivo local de argumentos; continúa disponible el catálogo por etiquetas.")
     modos = (["Narrativa + etiquetas", "Solo etiquetas (muestra narrativa)"] if not muestra.empty else []) + ["Semántica IA", "Literal (título o etiquetas)"]
+    elegibles = int((~catalogo['_adulto']).sum())
+    con_etiquetas = int((~catalogo['_adulto'] & catalogo['tags'].map(bool)).sum())
+    n_qid = int(muestra['qid_narrativa'].nunique()) if not muestra.empty else 0
+    def numero(n):
+        return f"{n:,}".replace(",", ".")
+    nombres_modo = {
+        "Narrativa + etiquetas": f"IA narrativa · {numero(n_qid)} QID distintos",
+        "Solo etiquetas (muestra narrativa)": f"Control experimental · {numero(n_qid)} QID distintos",
+        "Semántica IA": f"IA por etiquetas · {numero(con_etiquetas)} registros",
+        "Literal (título o etiquetas)": f"Búsqueda literal sin IA · {numero(elegibles)} registros",
+    }
     @st.cache_resource
     def indice_narrativo(textos):
         return calcular_vectores(textos, cargar_modelo())
@@ -164,20 +242,33 @@ elif seccion == "Explorar catálogo":
 
     opciones = vocabulario(catalogo)
     with st.form("catalogo_v2_form"):
-        consulta = st.text_input("¿Qué te apetece ver?", placeholder="Romance con muchas chicas enamoradas del protagonista", max_chars=800)
-        modo = st.radio("Tipo de búsqueda", modos, horizontal=False)
+        consulta = st.text_area("Describe lo que buscas", placeholder="Ej. Romance escolar con una historia de amor y comedia", max_chars=800, height=100)
+        modo = st.selectbox("Motor de búsqueda", modos, format_func=nombres_modo.get)
+        with st.expander("Filtros avanzados (opcionales)"):
+            a,b,c = st.columns(3)
+            with a:
+                tipos = st.multiselect("Formato", list(FORMATOS), format_func=FORMATOS.get)
+                temas = st.multiselect("Etiquetas obligatorias (todas)", opciones)
+            with b:
+                limitar_anios = st.checkbox("Filtrar por año")
+                anios = st.slider("Años", 1900, 2035, (1990, 2026))
+            with c:
+                nota = st.slider("Puntuación media mínima (catálogo)", 0.0, 10.0, 0.0, .5)
+                limitar_episodios = st.checkbox("Filtrar por episodios")
+                eps = st.slider("Episodios", 1, 300, (1, 100))
+        buscar = st.form_submit_button("Buscar animes", type="primary", use_container_width=True)
+    st.caption("IA narrativa: mayor profundidad en una muestra pequeña. IA por etiquetas: mayor cobertura. Resultados orientativos, no probabilidades de acierto.")
+    with st.expander("Cobertura y funcionamiento de los motores"):
         a,b,c = st.columns(3)
-        with a:
-            tipos = st.multiselect("Formato", list(FORMATOS), format_func=FORMATOS.get)
-            temas = st.multiselect("Etiquetas obligatorias (todas)", opciones)
-        with b:
-            limitar_anios = st.checkbox("Filtrar por año")
-            anios = st.slider("Años", 1900, 2035, (1990, 2026))
-        with c:
-            nota = st.slider("Puntuación media mínima (catálogo)", 0.0, 10.0, 0.0, .5)
-            limitar_episodios = st.checkbox("Filtrar por episodios")
-            eps = st.slider("Episodios", 1, 300, (1, 100))
-        buscar = st.form_submit_button("Descubrir animes", type="primary")
+        a.metric("QID narrativos", numero(n_qid))
+        b.metric("Registros con etiquetas", numero(con_etiquetas))
+        c.metric("Registros elegibles", numero(elegibles))
+        st.write(f"Catálogo total: {numero(len(catalogo))} registros. La muestra narrativa contiene {numero(len(muestra))} asociaciones elegibles y {numero(n_qid)} QID distintos; no equivalen a franquicias únicas. Los argumentos pueden corresponder a una obra o adaptación, no necesariamente a la temporada.")
+        st.write("MiniLM compara el significado de consultas, etiquetas y argumentos mediante embeddings. El laboratorio M1–M3 analiza otras 11 obras como experimento académico separado.")
+        if auditoria is not None:
+            st.write("Registro de revisión narrativa")
+            st.dataframe(auditoria, hide_index=True)
+            st.download_button("Exportar revisión CSV", auditoria.to_csv(index=False).encode('utf-8-sig'), "revision_narrativa.csv", "text/csv")
     if buscar:
         st.session_state.pop("catalogo_v2_resultado", None)
         try:
@@ -211,10 +302,15 @@ elif seccion == "Explorar catálogo":
             st.error(f"No se pudo completar la búsqueda: {error}")
     if "catalogo_v2_resultado" in st.session_state:
         resultado, modo_real, consulta_real, sugeridas = st.session_state["catalogo_v2_resultado"]
-        st.subheader(f"{len(resultado):,} registros encontrados o puntuados")
-        st.caption(f"{modo_real} · {consulta_real or 'Sin término de búsqueda'}")
-        if sugeridas:
-            st.caption("Temas detectados (bonificación experimental, no filtros): " + ", ".join(sugeridas))
+        st.subheader("Resultados de búsqueda")
+        st.caption(f"{numero(len(resultado))} resultados puntuados o encontrados · {nombres_modo.get(modo_real, modo_real)}")
+        st.write("Consulta:", consulta_real or "Sin término de búsqueda")
+        with st.expander("Interpretar estos resultados"):
+            if modo_real != "Literal (título o etiquetas)":
+                st.write("Ordenados por puntuación de ranking, no por probabilidad de acierto. No existe un umbral validado de relevancia.")
+            if sugeridas:
+                st.write("Temas detectados (bonificación experimental, no filtros): " + ", ".join(sugeridas))
+            st.caption("La puntuación de catálogo sobre 10 es diferente de la puntuación del motor de búsqueda.")
         if resultado.empty:
             st.info("Sin resultados. Prueba a retirar filtros o cambiar la consulta.")
         else:
@@ -225,25 +321,18 @@ elif seccion == "Explorar catálogo":
             st.download_button("Exportar resultados CSV", tabla.to_csv(index=False).encode("utf-8-sig"), "catalogo_resultados.csv", "text/csv")
             for i in range(0, min(len(resultado),limite),3):
                 columnas = st.columns(3)
-                for col, (_, ficha) in zip(columnas, resultado.iloc[i:min(i+3,limite)].iterrows()):
+                for j, (col, (_, ficha)) in enumerate(zip(columnas, resultado.iloc[i:min(i+3,limite)].iterrows())):
                     with col, st.container(border=True):
-                        imagen = ficha.get("picture")
-                        if isinstance(imagen,str) and imagen.startswith("https://"):
-                            st.image(imagen, width=145)
-                        st.subheader(str(ficha["title"]))
-                        anio = int(ficha["animeSeason.year"]) if pd.notna(ficha["animeSeason.year"]) else "Sin dato"
-                        episodios = int(ficha["episodes"]) if pd.notna(ficha["episodes"]) and ficha["episodes"]>0 else "Sin dato"
-                        st.caption(f"{FORMATOS.get(ficha['type'], ficha['type'])} · {anio} · Episodios: {episodios}")
-                        calificacion = ficha["score.arithmeticGeometricMean"]
-                        if pd.notna(calificacion): st.write(f"Puntuación de catálogo: {calificacion:.2f}/10")
-                        if "ranking" in ficha:
-                            st.write("Etiquetas cercanas: " + ", ".join(ficha["etiquetas_cercanas"]))
-                            st.caption(f"Similitud de etiquetas: {ficha['similitud']:.3f} · ajuste temático: +{ficha['bonificacion']:.2f}")
-                            if modo_real == "Narrativa + etiquetas":
-                                st.metric("Ranking experimental", f"{ficha['ranking']:.3f}")
-                                st.caption(f"Similitud narrativa: {ficha['similitud_narrativa']:.3f} · 65 % argumento + 35 % etiquetas + ajuste")
-                            if ficha["coincidencias"]: st.caption("Coincidencias explícitas: " + ", ".join(ficha["coincidencias"]))
-                        with st.expander("Ficha y etiquetas"):
+                        st.markdown(tarjeta_catalogo(ficha, i+j+1), unsafe_allow_html=True)
+                        with st.expander("Ficha y explicación del ranking"):
+                            st.text(str(ficha["title"]))
+                            if "ranking" in ficha:
+                                st.write(f"Similitud de etiquetas: {ficha['similitud']:.3f} · ajuste temático: +{ficha['bonificacion']:.2f}")
+                                if modo_real == "Narrativa + etiquetas":
+                                    st.write(f"Similitud narrativa: {ficha['similitud_narrativa']:.3f}")
+                                    st.caption("65 % argumento + 35 % etiquetas + ajuste temático.")
+                                if ficha["coincidencias"]:
+                                    st.caption("Coincidencias explícitas: " + ", ".join(ficha["coincidencias"]))
                             if modo_real in ("Narrativa + etiquetas", "Solo etiquetas (muestra narrativa)") and ficha.get('id_mal_narrativa') in propuestas:
                                 fuente = propuestas[ficha['id_mal_narrativa']]
                                 st.caption("Correspondencia preliminar a nivel de obra; puede describir el manga o la franquicia. El texto se utiliza para calcular similitud, no se muestra para evitar spoilers.")
@@ -256,23 +345,79 @@ elif seccion == "Explorar catálogo":
                                     break
     st.caption("Catálogo: Anime Offline Database (manami-project), instantánea del TFM. Se ocultan registros con etiquetas explícitas de contenido adulto; el filtro es orientativo. Los registros sin etiquetas no se puntúan semánticamente. Las portadas dependen de sus servidores externos.")
 
-else:
-    st.header("Resultados de la investigación")
-    st.write("Evaluación exploratoria con 15 consultas, 11 animes y relevancia definida manualmente. No es una validación independiente ni una estimación de rendimiento sobre el catálogo general.")
-    ruta = DATOS / "metricas_modelos.csv"
-    if ruta.exists():
-        metricas = pd.read_csv(ruta, index_col=0)
-        a,b,c = st.columns(3)
-        a.metric("NDCG@3 · M3", f"{metricas.loc['M3','NDCG_3']:.4f}")
-        b.metric("Consultas evaluadas", "15")
-        c.metric("Series investigadas", "11")
-        st.dataframe(metricas.round(4))
-        # Se conserva la gráfica agrupada original de Colab, sin duplicar métricas.
-    else:
-        st.info("No se ha incorporado la tabla de evaluación.")
-    for archivo, titulo in [("comparacion_modalidades.png", "Comparación temática"), ("mapa_calor_animes.png", "Perfiles temáticos"), ("evaluacion_modelos.png", "Evaluación de modelos")]:
-        ruta = DATOS / archivo
+elif seccion == "Investigación":
+    cabecera("RESUMEN MULTIMODAL · TFM", "De los datos a los insights", "Investigación sobre cómo las fuentes escritas y las transcripciones aportan información temática complementaria acerca del anime.")
+    a,b,c,d = st.columns(4)
+    a.metric("Documentos", "24")
+    b.metric("Fuentes escritas", "16")
+    c.metric("Transcripciones", "8")
+    d.metric("Palabras del corpus", "223.194")
+    resumen, temas, modelos, ampliacion, fuentes = st.tabs(["Resumen global", "Análisis temático", "Modelos M1–M3", "Extensión narrativa", "Fuentes"])
+    with resumen:
+        st.subheader("Pregunta de investigación")
+        st.write("¿Qué información complementaria aportan las fuentes escritas y las transcripciones, y cómo puede ayudar a recuperar obras relevantes?")
+        st.subheader("Síntesis global")
+        st.write("Las fuentes escritas concentran descripciones de argumentos, relaciones entre personajes y mundos narrativos. En la muestra comparativa, las transcripciones de podcasts aportan más menciones relativas a humor, animación y romance. Los artículos académicos amplían el contexto hacia la puesta en escena, las comunidades de aficionados, las franquicias y la dimensión existencial de las historias.")
+        st.write("La fantasía caracteriza especialmente a Frieren y Dandadan, el compañerismo a Spy × Family y la acción a Kaiju No. 8. Son patrones descriptivos de los documentos seleccionados, no valoraciones de calidad ni preferencias de todos los espectadores.")
+        st.subheader("Cómo se generó el resumen")
+        a,b,c=st.columns(3)
+        a.metric("Resumen base", "7.200 palabras")
+        b.metric("Resumen adaptado", "6.730 palabras")
+        c.metric("Reducción", "96,98 %")
+        st.write("Se comparó una extracción TF-IDF por cercanía al centroide documental con una adaptación por tipo de fuente (resumen académico, introducción y argumento enciclopédico, fragmentos de transcripción con filtrado de promociones). La síntesis global es interpretativa y contó con asistencia de IA.")
+        st.caption("6.730 corresponde a la reconstrucción verificada, no a las 6.542 palabras de la síntesis histórica no recuperada. La reducción mide extensión, no fidelidad semántica.")
+    with temas:
+        st.write("11 obras, 26 registros comparables y 59.584 palabras. Se cuentan menciones de diez categorías por cada 1.000 palabras, equilibrando fuentes y modalidades.")
+        mostrar_figura("comparacion_modalidades.png", "1 · Comparación temática entre modalidades", "Compañerismo y fantasía destacan en las fuentes escritas; humor y animación, en las transcripciones. No se mide sentimiento.")
+        mostrar_figura("mapa_calor_animes.png", "2 · Perfiles temáticos por anime", "La ausencia de una palabra clave no implica la ausencia de ese tema. Las cifras no son puntuaciones de calidad.")
+    with modelos:
+        st.write("Experimento académico sobre 11 obras y 15 consultas. M1 usa solo metadatos, M2 añade texto y M3 incorpora transcripciones. Los perfiles se comparan mediante embeddings MiniLM y similitud coseno.")
+        st.table(pd.DataFrame({"Modelo":["M1","M2","M3"],"Metadatos":["100 %","50 %","50 %"],"Texto":["0 %","50 %","25 %"],"Transcripción":["0 %","0 %","25 %"]}).set_index("Modelo"))
+        ruta = RESULTADOS / "metricas_modelos.csv"
         if ruta.exists():
-            st.subheader(titulo)
-            st.image(str(ruta))
-    st.caption("La modalidad audiovisual se analiza mediante transcripciones. El análisis temático cuenta menciones, no valoraciones positivas. Las fuentes y sus licencias deben revisarse antes de publicar.")
+            metricas = pd.read_csv(ruta,index_col=0)
+            a,b,c=st.columns(3)
+            a.metric("M1 · NDCG@3", f"{metricas.loc['M1','NDCG_3']:.4f}")
+            b.metric("M2 · NDCG@3", f"{metricas.loc['M2','NDCG_3']:.4f}")
+            c.metric("M3 · NDCG@3", f"{metricas.loc['M3','NDCG_3']:.4f}")
+            st.dataframe(metricas.round(4), use_container_width=True)
+        mostrar_figura("evaluacion_modelos.png", "3 · Evaluación de modelos", "M3 obtiene el mejor NDCG@3 histórico. Los juicios originales de las 15 consultas no están disponibles; no es una evaluación independiente ni generalizable al catálogo.")
+    with ampliacion:
+        st.write("Experimento separado: 164 candidatos procesados, 148 argumentos recuperados y 145 preselecciones. Se comparan argumentos + etiquetas frente a solo etiquetas en cinco consultas, sobre la misma muestra.")
+        ruta=EVALUACION / "metricas_narrativa_resumen.csv"
+        if ruta.exists():
+            m=pd.read_csv(ruta).set_index("metodo")
+            a,b=st.columns(2)
+            a.metric("Solo etiquetas · NDCG@3",f"{m.loc['etiquetas','ndcg_3']:.4f}")
+            b.metric("Narrativa · NDCG@3",f"{m.loc['narrativa','ndcg_3']:.4f}")
+            st.dataframe(m.round(4),use_container_width=True)
+        mostrar_figura("comparacion_narrativa_v2.png", "4 · Evaluación de la extensión narrativa", "Juicios asistidos por IA pendientes de ratificación humana. Ambos métodos fallaron en la consulta sobre apocalipsis zombi. No se puede comparar directamente con M1–M3.")
+        st.caption("El NDCG ideal se calcula sobre la unión de los top 5, no sobre todas las obras.")
+    with fuentes:
+        st.write("Cuatro artículos académicos, doce artículos de Wikipedia y ocho transcripciones del podcast Anime Brain Freeze. Se analizan transcripciones de habla real, no imágenes ni señales de audio.")
+        ruta=RESULTADOS / "registro_fuentes.csv"
+        if ruta.exists():
+            tabla=pd.read_csv(ruta)
+            st.dataframe(tabla,hide_index=True,use_container_width=True)
+            st.download_button("Descargar registro de fuentes",ruta.read_bytes(),"registro_fuentes.csv","text/csv")
+        st.caption("Se publican procedencia y resultados agregados; el corpus y los vectores se mantienen fuera del repositorio por precaución con derechos de terceros.")
+    st.info("Alcance: investigación exploratoria con selección intencional de fuentes, cobertura desigual y sin evaluación humana independiente.")
+
+elif seccion == "Sobre el proyecto":
+    cabecera("DATA SCIENCE CON IA", "Anime Finder IA", "Prototipo académico de resumen multimodal, análisis de contenido y búsqueda semántica. The Big School · TFM 2026.")
+    st.subheader("Arquitectura de la investigación")
+    st.markdown("**PDF, Wikipedia y SRT → Extracción y limpieza → Corpus unificado**")
+    a,b=st.columns(2)
+    with a:
+        st.markdown("**Investigación**")
+        st.write("Corpus → TF-IDF y resumen → análisis temático → visualizaciones")
+        st.write("Corpus + metadatos → embeddings M1–M3 → evaluación académica")
+    with b:
+        st.markdown("**Ampliación independiente**")
+        st.write("Catálogo + argumentos de Wikipedia → embeddings → búsqueda narrativa → evaluación adicional")
+    st.markdown("**Salida común: aplicación Streamlit y resultados documentados en GitHub.**")
+    st.subheader("Tecnologías")
+    st.write("Python · pandas · NumPy · scikit-learn / TF-IDF · Sentence Transformers / MiniLM · similitud coseno · Streamlit · GitHub.")
+    st.subheader("Límites y trabajo futuro")
+    st.write("Ampliar la cobertura de argumentos, validar las correspondencias por franquicia, mejorar consultas complejas, introducir juicios humanos independientes y facilitar la reproducción con datos autorizados. No es un servicio comercial ni un chatbot generativo.")
+    st.markdown("[Consultar README, notebook, resultados y condiciones de datos](https://github.com/yerai61995-commits/Anime-Finder-IA-TFM)")
