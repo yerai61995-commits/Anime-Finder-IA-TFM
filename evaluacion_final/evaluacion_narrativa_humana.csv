@@ -1,0 +1,45 @@
+﻿consulta_id,qid,titulo_narrativa,relevancia_humana_0_a_3,estado
+Q1,Q11344543,Mob Psycho 100,3,valorado_por_autor
+Q1,Q11419997,Shigatsu wa Kimi no Uso,2,valorado_por_autor
+Q1,Q24862454,Karakai Jouzu no Takagi-san 3,3,valorado_por_autor
+Q1,Q482535,NHK ni Youkoso!,3,valorado_por_autor
+Q1,Q5102879,One Punch Man,3,valorado_por_autor
+Q1,Q65235667,Bocchi the Rock!,3,valorado_por_autor
+Q1,Q715193,Hajime no Ippo,3,valorado_por_autor
+Q1,Q764135,Gintama': Enchousen,,no_se
+Q2,Q11419997,Shigatsu wa Kimi no Uso,2,valorado_por_autor
+Q2,Q216204,Fruits Basket 1st Season,3,valorado_por_autor
+Q2,Q24867647,Kaguya-sama wa Kokurasetai: Tensai-tachi no Renai Zunousen,3,valorado_por_autor
+Q2,Q327773,Ouran Koukou Host Club,3,valorado_por_autor
+Q2,Q4773554,Monogatari Series: Second Season,3,valorado_por_autor
+Q2,Q53362,Bakemonogatari,3,valorado_por_autor
+Q2,Q8376373,Shokugeki no Souma,1,valorado_por_autor
+Q2,Q85876636,Boku no Kokoro no Yabai Yatsu 2nd Season,2,valorado_por_autor
+Q3,Q108069627,Dandadan,0,valorado_por_autor
+Q3,Q112305523,[Oshi no Ko],1,valorado_por_autor
+Q3,Q189562,Fullmetal Alchemist,1,valorado_por_autor
+Q3,Q19840638,Tate no Yuusha no Nariagari,2,valorado_por_autor
+Q3,Q20718351,Re:Zero kara Hajimeru Isekai Seikatsu,2,valorado_por_autor
+Q3,Q22100530,Tensei shitara Slime Datta Ken,3,valorado_por_autor
+Q3,Q308035,xxxHOLiC◆Kei,1,valorado_por_autor
+Q3,Q4773554,Monogatari Series: Second Season,1,valorado_por_autor
+Q3,Q531552,Angel Beats!,2,valorado_por_autor
+Q3,Q65551313,Ore dake Level Up na Ken,1,valorado_por_autor
+Q4,Q104211858,Chainsaw Man,1,valorado_por_autor
+Q4,Q1202622,Mononoke,0,valorado_por_autor
+Q4,Q19840638,Tate no Yuusha no Nariagari,0,valorado_por_autor
+Q4,Q20016948,Dungeon Meshi,0,valorado_por_autor
+Q4,Q4773554,Monogatari Series: Second Season,0,valorado_por_autor
+Q4,Q53362,Bakemonogatari,0,valorado_por_autor
+Q4,Q65551313,Ore dake Level Up na Ken,1,valorado_por_autor
+Q4,Q710324,One Piece,0,valorado_por_autor
+Q5,Q105965081,Odd Taxi,3,valorado_por_autor
+Q5,Q108069627,Dandadan,0,valorado_por_autor
+Q5,Q112305523,[Oshi no Ko],3,valorado_por_autor
+Q5,Q17230217,Boku dake ga Inai Machi,2,valorado_por_autor
+Q5,Q326642,Haikyuu!! Karasuno Koukou vs. Shiratorizawa Gakuen Koukou,1,valorado_por_autor
+Q5,Q4773554,Monogatari Series: Second Season,2,valorado_por_autor
+Q5,Q482535,NHK ni Youkoso!,1,valorado_por_autor
+Q5,Q53362,Bakemonogatari,2,valorado_por_autor
+Q5,Q764135,Gintama': Enchousen,0,valorado_por_autor
+Q5,Q8376373,Shokugeki no Souma,1,valorado_por_autor

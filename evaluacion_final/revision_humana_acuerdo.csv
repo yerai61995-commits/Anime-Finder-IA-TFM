@@ -1,0 +1,7 @@
+﻿consulta,n_valorados,acuerdos_exactos,acuerdos_binarios,proporcion_acuerdo_exacto,proporcion_acuerdo_binario
+Total,43,25,32,0.5813953488372093,0.7441860465116279
+Q1,7,1,1,0.14285714285714285,0.14285714285714285
+Q2,8,4,4,0.5,0.5
+Q3,10,8,9,0.8,0.9
+Q4,8,6,8,0.75,1.0
+Q5,10,6,10,0.6,1.0

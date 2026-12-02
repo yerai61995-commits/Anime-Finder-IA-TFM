@@ -3,7 +3,7 @@
 ## Objetivo y datos
 Comparar el buscador narrativo (65 % similitud de argumento + 35 % similitud de etiquetas + bonificación temática) con el buscador basado solo en etiquetas (con la misma bonificación). Ambos se ejecutaron sobre la misma muestra: 145 registros candidatos, 100 QID distintos y 105 argumentos distintos. El ranking deduplica por QID, no necesariamente por franquicia.
 
-La ejecución local del usuario con embeddings reales generó `evaluacion_narrativa_v2.csv`. Se conservaron los cinco primeros resultados de cada método por consulta y su unión por QID (44 pares consulta-obra). El CSV valorado conserva las puntuaciones y posiciones originales. Los juicios fueron propuestos por ChatGPT con apoyo de los argumentos recopilados y conocimiento general de las obras; no son juicios humanos independientes, ni una verificación externa de cada obra. Deben ratificarse antes de presentar la evaluación como humana.
+La ejecución local del usuario con embeddings reales generó `evaluacion_narrativa_v2.csv`. Se conservaron los cinco primeros resultados de cada método por consulta y su unión por QID (44 pares consulta-obra). El CSV valorado conserva las puntuaciones y posiciones originales. Los juicios fueron propuestos por ChatGPT con apoyo de los argumentos recopilados y conocimiento general de las obras; no son juicios humanos independientes, ni una verificación externa de cada obra. Estas notas históricas no se presentan como humanas. La revisión posterior del autor se conserva en un archivo separado.
 
 ## Método
 Escala: 0 = no pertinente; 1 = coincidencia débil; 2 = relevante parcial; 3 = alta relevancia. El umbral binario es >=2. Se interpreta la intención principal de la consulta: p. ej., la progresión deportiva de Hajime no Ippo encaja con la superación aunque no se afirme que Ippo sea el mejor del mundo. En reencarnación, el traslado a otro mundo sin renacimiento literal recibe 2 si el resto encaja. Se mantiene una nota por consulta y QID para ambos rankings; en un par el representante de catálogo difiere entre métodos, por lo que la valoración es a nivel de obra y no de temporada.
@@ -24,4 +24,8 @@ El NDCG mejora en tres consultas, empata en una y empeora en la de apocalipsis z
 Se detiene la extracción ampliada en 164 de 500 candidatos por restricciones de tiempo. Se recuperaron 148 propuestas y se excluyeron tres asociaciones cinematográficas incorrectas: quedan 145 asociaciones preliminares. La revisión no equivale a validación exhaustiva. El guardado progresivo permitirá reanudar la ampliación. En el futuro se recomienda separar harem inverso, mejorar deduplicación a nivel de franquicia, ampliar cobertura de géneros y usar consultas y evaluadores humanos independientes.
 
 ## Reproducción de métricas
-Con pandas y numpy instalados, ejecutar `python calcular_metricas_narrativa.py` en esta carpeta. No requiere acceso a APIs ni generación de nuevos embeddings. Lee el CSV valorado y genera los dos CSV de métricas. Si se revisan los juicios, volver a ejecutar el script y actualizar la interpretación y las figuras.
+Con pandas y numpy instalados, ejecutar `python calcular_metricas_narrativa.py` en esta carpeta. No requiere acceso a APIs ni generación de nuevos embeddings. Lee el CSV valorado y genera los dos CSV de métricas. Este script reproduce exclusivamente los juicios históricos asistidos por IA.
+
+## Revisión posterior — 2 de diciembre
+
+Se registraron 43 notas del autor y una respuesta desconocida. Véase [REVISION_HUMANA.md](REVISION_HUMANA.md) para el acuerdo, la comparación de las cuatro consultas completas y el análisis de sensibilidad de las cinco consultas. La revisión no es independiente ni ciega. No se alteran los CSV ni las figuras históricos.

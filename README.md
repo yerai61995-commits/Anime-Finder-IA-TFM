@@ -86,7 +86,7 @@ La primera extracción por identificadores MAL (propiedad P4086) no siempre enco
 
 El nuevo buscador calcula una puntuación experimental de 0,65 × coseno del argumento + 0,35 × similitud de etiquetas + bonificación temática (hasta 0,12). El control usa solo etiquetas con la misma bonificación. Se deduplica por QID, no por franquicia completa. Los pesos son heurísticos; se generan los vectores una vez por sesión.
 
-La evaluación local ejecutó cinco consultas sobre la misma muestra, con los cinco primeros resultados de cada método. Los 44 pares consulta–QID de la unión recibieron juicios propuestos con asistencia de IA (pendientes de ratificación humana). Se usó un umbral de relevancia ≥2 y NDCG ideal calculado sobre la unión de los top 5, no el universo completo. Las cifras son provisionales y corresponden a dichos juicios.
+La evaluación local ejecutó cinco consultas sobre la misma muestra, con los cinco primeros resultados de cada método. Los 44 pares consulta–QID de la unión recibieron juicios propuestos con asistencia de IA (evaluación histórica; contrastada después con las notas del autor). Se usó un umbral de relevancia ≥2 y NDCG ideal calculado sobre la unión de los top 5, no el universo completo. Las cifras son provisionales y corresponden a dichos juicios.
 
 | Métrica | Solo etiquetas | Narrativa + etiquetas |
 |---|---:|---:|
@@ -98,6 +98,19 @@ La evaluación local ejecutó cinco consultas sobre la misma muestra, con los ci
 ![Comparación del recomendador narrativo](visualizaciones/comparacion_narrativa_v2.png)
 
 **Figura 4.** La ampliación muestra una mejora media de NDCG@3 de aproximadamente el 40,65 % en estas cinco consultas. No obstante, ambos métodos fallan en recuperar resultados suficientemente relevantes para la consulta sobre un apocalipsis zombi. Persisten errores de harem inverso y redundancia entre temporadas. Véanse los [juicios y justificaciones](evaluacion_final/evaluacion_narrativa_valorada.csv), el [detalle](evaluacion_final/metricas_narrativa_por_consulta.csv) y las [conclusiones del experimento](evaluacion_final/RESULTADOS_Y_BITACORA.md). Esta evaluación adicional no debe compararse directamente con M1–M3 porque difieren las muestras y consultas.
+
+### Revisión posterior de relevancia por el autor (2 de diciembre de 2026)
+
+El autor valoró 43 de los 44 pares consulta–QID; Gintama en Q1 quedó sin nota. El acuerdo exacto con las notas asistidas por IA fue 58,14 % y el acuerdo binario (relevancia ≥2), 74,42 %. Se conservaron las notas originales y las del autor por separado. En las cuatro consultas completas (Q2–Q5), los resultados con las notas del autor fueron:
+
+| Métrica | Solo etiquetas | Narrativa + etiquetas |
+|---|---:|---:|
+| Precision@3 | 0,2500 | 0,5833 |
+| Hit@3 | 0,5000 | 0,7500 |
+| MRR@5 | 0,4375 | 0,6250 |
+| NDCG@3 | 0,3905 | 0,6644 |
+
+La comparación con notas IA sobre esas mismas cuatro consultas y el análisis de sensibilidad de las cinco consultas (nota desconocida entre 0 y 3) se documentan en [revisión humana](evaluacion_final/REVISION_HUMANA.md). La ventaja narrativa se mantiene; el caso zombi sigue sin resultados relevantes. La revisión es exploratoria, no ciega ni independiente; Q1 y Q2 muestran discrepancias importantes de criterio. No sustituye la evaluación histórica ni permite afirmar una precisión general. Para reproducir esta comparación: `python evaluacion_final/comparar_revision_humana.py`.
 
 ## 7. Arquitectura del sistema
 
@@ -158,4 +171,4 @@ Las principales limitaciones son la selección intencional, el desequilibrio ent
 
 ## 11. Verificación de la entrega
 
-Véase [control de entrega](documentacion/CONTROL_PREENTREGA.md), con la distinción entre resultados reproducidos, históricos y pendientes de revisión humana. El notebook se abre desde la raíz del repositorio. La carpeta privada se mantiene local y no se incluye en el ZIP de publicación.
+Véase [control de entrega](documentacion/CONTROL_PREENTREGA.md), con la distinción entre resultados reproducidos, históricos y revisión humana exploratoria. El notebook se abre desde la raíz del repositorio. La carpeta privada se mantiene local y no se incluye en el ZIP de publicación.

@@ -7,7 +7,7 @@
 | Resumen global e insights | Bloque 7, síntesis global y resumen extractivo reconstruido | Ejecutado: 7.200 / 6.730 palabras; no es la exportación histórica de 6.542 |
 | Dos visualizaciones de contenido | Figuras temáticas y CSV de frecuencias en resultados | Valores reproducidos |
 | M1–M3 | Motor, perfiles históricos y métricas | Perfiles de texto/audio verificados a partir de vectores; faltan los juicios originales de 15 consultas |
-| Ampliación narrativa | Scripts, registro de revisión, CSV de evaluación | Ejecución local y recálculo de métricas verificados; juicios asistidos por IA pendientes de ratificar |
+| Ampliación narrativa | Scripts, registro de revisión, CSV de evaluación | Ejecución local y recálculo de métricas verificados; 43 juicios del autor registrados aparte; uno desconocido; comparación reproducida, no independiente |
 | Ejemplo de ejecución | README, aplicación, resultados de ranking de la extensión | Funcionamiento confirmado por el autor en la carpeta de entrega con los datos privados y el entorno existente; instalación limpia no probada |
 | README y esquema | README.md | Actualizado con la navegación de la nueva interfaz; pendiente de revisión final del autor |
 | Código y resultados | Notebook, scripts, CSV y figuras | Compilación y análisis local; regeneración de embeddings opcional no ejecutada |
@@ -25,13 +25,17 @@ El 1 de diciembre de 2026 se publicó la rama `main` en [Anime-Finder-IA-TFM](ht
 
 La actualización visual se publicó el 1 de diciembre en el commit `3a9f5fce5e73791db45758c90c71283e329c96a1`. Modifica únicamente `app.py`, `README.md` y `.streamlit/config.toml`. La navegación distingue el Buscador IA (entrada principal), el Laboratorio IA (M1–M3), Investigación y Sobre el proyecto. El buscador prioriza el modo narrativo cuando los argumentos locales están disponibles. Los motores, el notebook y las métricas históricas se conservan. Se comprobó visualmente el funcionamiento de la búsqueda en la interfaz actualizada mediante las capturas del autor; no se ha documentado una nueva prueba exhaustiva de los demás apartados después del último retoque visual.
 
-El 2 de diciembre se comprobó directamente en GitHub que la rama principal continúa en dicho commit, con 34 archivos publicados y sin rutas de datos privados, entorno virtual, archivos SRT ni `.env`. Esta comprobación de rutas no sustituye una auditoría de secretos o licencias. La revisión de los 44 juicios asistidos por IA permanece pendiente; no se han modificado sus valoraciones ni se afirma que sean juicios humanos independientes.
+El 2 de diciembre se comprobó directamente en GitHub que la rama principal continúa en dicho commit, con 34 archivos publicados y sin rutas de datos privados, entorno virtual, archivos SRT ni `.env`. Esta comprobación de rutas no sustituye una auditoría de secretos o licencias. Posteriormente, se completó la revisión de las cinco consultas con 43 notas del autor y una respuesta desconocida; se mantuvieron las notas originales.
 
 ## Pendientes antes de la entrega oficial
 
-1. Revisar los 44 juicios de relevancia y modificar el CSV valorado si procede; repetir el script de métricas y actualizar el README y la gráfica si cambian.
+1. La revisión exploratoria de relevancia del autor está documentada en `evaluacion_final/REVISION_HUMANA.md`. No se considera una evaluación ciega ni independiente. No es necesario inventar el juicio ausente; se efectuó un análisis de sensibilidad.
 2. Si se conservan las 15 consultas y juicios originales de M1–M3, incorporarlos y reproducir las métricas; si no, mantener la limitación expresamente indicada, sin fabricar juicios originales.
 3. Mantener el corpus, los SRT, los argumentos, los embeddings y los perfiles fuera del repositorio. Verificar que la subida no incluya `.venv`, credenciales o copias privadas. Revisar las atribuciones y licencias de la base derivada antes de redistribuirla.
 4. Revisar la documentación final y entregar los enlaces de ambos repositorios en el campus virtual. La publicación no equivale a la entrega oficial.
 
 No se afirma una reproducción integral de las evaluaciones originales. El repositorio público contiene código y resultados agregados; la ejecución completa depende de las copias privadas autorizadas. La publicación está verificada; la entrega oficial en el campus permanece pendiente.
+
+## Revisión de relevancia posterior
+
+El 2 de diciembre se publicó el control anterior (commit `6e0280a`), con árbol de trabajo limpio según la terminal del autor. Después, se recogieron 43 valoraciones humanas de 44 y se recalcularon las métricas sobre Q2–Q5 y cuatro escenarios de sensibilidad para Q1. El acuerdo exacto fue 25/43 y el binario 32/43. Se mantienen los resultados históricos y se incorpora una comparación separada. No se modifican motores ni interfaz. La revisión del autor no es ciega ni independiente.
