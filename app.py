@@ -391,8 +391,8 @@ elif seccion == "Investigación":
             a.metric("Solo etiquetas · NDCG@3",f"{m.loc['etiquetas','ndcg_3']:.4f}")
             b.metric("Narrativa · NDCG@3",f"{m.loc['narrativa','ndcg_3']:.4f}")
             st.dataframe(m.round(4),use_container_width=True)
-        mostrar_figura("comparacion_narrativa_v2.png", "4 · Evaluación de la extensión narrativa", "Juicios asistidos por IA pendientes de ratificación humana. Ambos métodos fallaron en la consulta sobre apocalipsis zombi. No se puede comparar directamente con M1–M3.")
-        st.caption("El NDCG ideal se calcula sobre la unión de los top 5, no sobre todas las obras.")
+        mostrar_figura("comparacion_narrativa_v2.png", "4 · Evaluación de la extensión narrativa", "Evaluación inicial con asistencia de IA y revisión humana posterior de 43 de los 44 pares evaluados. La revisión no fue independiente. Ambos métodos fallaron en la consulta sobre apocalipsis zombi. No se puede comparar directamente con M1–M3.")
+        st.caption("El NDCG ideal se calcula sobre la unión de los top 5, no sobre todas las obras.")    
     with fuentes:
         st.write("Cuatro artículos académicos, doce artículos de Wikipedia y ocho transcripciones del podcast Anime Brain Freeze. Se analizan transcripciones de habla real, no imágenes ni señales de audio.")
         ruta=RESULTADOS / "registro_fuentes.csv"
