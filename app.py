@@ -14,7 +14,7 @@ RESULTADOS = BASE / "resultados"
 FIGURAS = BASE / "visualizaciones"
 EVALUACION = BASE / "evaluacion_final"
 ETIQUETAS = {"metadata": "Metadatos", "texto": "Texto escrito", "audiovisual": "Transcripciones"}
-st.set_page_config(page_title="Anime Finder IA", page_icon="🎴", layout="wide")
+st.set_page_config(page_title="Anime Finder IA", page_icon="🎴", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""<style>
 .block-container {max-width: 1480px; padding-top: 4.5rem; padding-bottom: 3rem;}
 [data-testid="stSidebar"] {border-right: 1px solid #342942;}
@@ -40,21 +40,30 @@ st.markdown("""<style>
 
 
 /* Identidad visual de Anime Finder IA; no modifica el comportamiento del motor. */
-.block-container {max-width: 1360px; padding-top: 2rem; }
+.block-container {max-width: 1310px; padding: 1.2rem 1.65rem 4rem; margin-inline:auto;}
 [data-testid="stAppViewContainer"] {background: radial-gradient(ellipse at 70% 0%, #211241 0%, #140e2a 45%, #110c22 100%);}
-[data-testid="stSidebar"] {background: linear-gradient(180deg,#1f123b,#160f2b 75%); border-right: 1px solid #5b4088;}
-[data-testid="stSidebar"] [role="radiogroup"] label {border-radius:11px; padding: 8px 10px;}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#32204c;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {display:none !important;}
+.af-brand {font-size:1.55rem;font-weight:840;line-height:1.15;letter-spacing:-.03em;
+ color:white;padding:.3rem 0 .45rem;text-shadow:0 2px 15px #140b29;}
+.af-brand span {color:#d39cff;}
+.af-brand small {display:block;font-size:.68rem;letter-spacing:.07em;
+ color:#cdb6e9;font-weight:500;margin-top:.32rem;}
+.stButton > button[kind="secondary"] {background:rgba(21,13,39,.84);color:#f5eaff;
+ border:1px solid rgba(176,126,236,.48);min-height:44px;}
+.stButton > button[kind="primary"] {background:#7744bd;color:#fff;
+ border:1px solid #b68cea;min-height:44px;box-shadow:0 4px 18px #12051e66;}
+.stButton > button {white-space:normal;}
+.af-nav-line {border-bottom:1px solid rgba(190,143,234,.36);margin:.65rem 0 .6rem;}
+
 h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
-.af-visual-header {margin:0 0 1.1rem;}
-.af-visual-header img {width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 20px 55px #09041488;border:1px solid #7750a3;}
 .af-search-lead {text-align:center; font-size:1.04rem; color:#e7d8ff; margin:.1rem 0 1rem;}
-.af-floating-title {max-width:760px;margin:2.6rem auto 1.4rem;padding:1.4rem 1.8rem;
-  text-align:center;background:rgba(17,10,35,.70);border:1px solid rgba(198,151,248,.58);
-  border-radius:20px;backdrop-filter:blur(12px);box-shadow:0 18px 48px rgba(7,3,18,.48);}
-.af-floating-title p {font-size:.77rem;letter-spacing:.16em;font-weight:750;color:#e5baff;margin:0;}
-.af-floating-title h1 {font-size:clamp(2rem,4vw,3.8rem);margin:.35rem 0;color:#fff;}
-.af-floating-title span {font-size:1.05rem;color:#f0e2ff;}
+.af-floating-title {max-width:850px;margin:clamp(8.5rem,16vw,12.5rem) auto .8rem;
+  padding:.55rem 1.3rem;text-align:center;background:transparent;border:0;box-shadow:none;}
+.af-floating-title p {font-size:.82rem;letter-spacing:.17em;font-weight:750;color:#ecd1ff;
+ text-shadow:0 3px 14px #110622;margin:0;}
+.af-floating-title h1 {font-size:clamp(2.5rem,5vw,4.7rem);margin:.22rem 0;color:#fff;
+ text-shadow:0 4px 25px #0e0522, 0 2px 4px #0e0522;}
+.af-floating-title span {font-size:1.15rem;color:#f8eefe;text-shadow:0 3px 16px #0b0322;}
 
 .af-feature {background:linear-gradient(125deg,#2c1a4b,#221536); border:1px solid #674b91;
   border-radius:15px;min-height:110px;padding:1.1rem 1.15rem;margin:.5rem 0 .75rem; }
@@ -70,9 +79,11 @@ h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
 }
 .af-note {color:#bfaed8;font-size:.85rem;margin:.1rem 0 .8rem;}
 @media (max-width:720px) {
-  .block-container {padding-top:1.2rem;}
-  .af-visual-header img {border-radius:11px;}
+  .block-container {padding: .8rem .85rem 2rem;}
+  .af-floating-title {margin:6rem auto .7rem;}
+  .af-floating-title h1 {font-size:2.4rem;}
   .af-feature {min-height:0;}
+  .af-brand {text-align:center;}
 }
 
 </style>""", unsafe_allow_html=True)
@@ -96,12 +107,15 @@ def mostrar_portada_anime():
         st.markdown(
             '<style>'
             '[data-testid="stAppViewContainer"] {'
+            'background-color:#130d26;'
             'background-image:'
-            'linear-gradient(180deg,rgba(14,9,30,.32) 0%,'
-            'rgba(17,10,35,.70) 48%,rgba(15,9,30,.96) 100%),'
+            'linear-gradient(180deg,rgba(15,8,32,.16) 0%,'
+            'rgba(15,8,32,.20) 15%,rgba(15,8,32,.52) 32%,'
+            'rgba(15,8,32,.94) 56%,#130d26 78%),'
             'url("data:image/webp;base64,' + imagen_css + '");'
-            'background-size:cover;background-position:center top;'
-            'background-repeat:no-repeat;background-attachment:fixed;'
+            'background-size:100% 790px,100% auto;'
+            'background-position:center top,center top;'
+            'background-repeat:no-repeat;background-attachment:scroll;'
             '}'
             '[data-testid="stMain"] {background:transparent;}'
             '[data-testid="stHeader"] {background:rgba(15,9,30,.46);}'
@@ -112,8 +126,10 @@ def mostrar_portada_anime():
             '}'
             '.af-feature {background:rgba(27,16,51,.88);backdrop-filter:blur(9px);}'
             '@media(max-width:720px) {'
-            '[data-testid="stAppViewContainer"] {background-position:55% top;'
-            'background-attachment:scroll;background-size:auto 100vh;}'
+            '[data-testid="stAppViewContainer"] {'
+            'background-position:center top,center top;'
+            'background-attachment:scroll;'
+            'background-size:100% 750px,auto 500px;}'
             '}'
             '</style>',
             unsafe_allow_html=True,
@@ -197,13 +213,36 @@ def cargar_evidencias():
 def cargar_catalogo():
     return preparar_catalogo(pd.read_json(DATOS / "catalogo_animes.json"))
 
-st.sidebar.title("Anime Finder IA")
-st.sidebar.caption("EXPLORACIÓN SEMÁNTICA · TFM")
-seccion = st.sidebar.radio("Navegación", ["Buscador IA", "Laboratorio IA", "Investigación", "Sobre el proyecto"], index=0)
-st.sidebar.divider()
-st.sidebar.caption("Data Science con IA · The Big School")
-st.sidebar.info("Prototipo académico. La búsqueda utiliza un modelo semántico local; los resultados son orientativos.")
-st.sidebar.markdown("[Repositorio y documentación](https://github.com/yerai61995-commits/Anime-Finder-IA-TFM)")
+# Navegación superior real, sin menú lateral. Los botones actualizan la página
+# antes de que Streamlit dibuje el contenido; no alteran las búsquedas guardadas.
+PAGINAS = ["Buscador IA", "Laboratorio IA", "Investigación", "Sobre el proyecto"]
+if st.session_state.get("af_pagina_actual") not in PAGINAS:
+    st.session_state["af_pagina_actual"] = "Buscador IA"
+
+
+def ir_a_pagina(pagina):
+    st.session_state["af_pagina_actual"] = pagina
+
+
+marca, *opciones_menu = st.columns([1.48, 1, 1, 1, 1.28], gap="small")
+with marca:
+    st.markdown(
+        '<div class="af-brand">Anime Finder <span>IA</span>'
+        '<small>DATA SCIENCE · TFM</small></div>',
+        unsafe_allow_html=True,
+    )
+for indice, (pagina, columna) in enumerate(zip(PAGINAS, opciones_menu)):
+    with columna:
+        st.button(
+            pagina,
+            key=f"af_navegar_{indice}",
+            type="primary" if st.session_state["af_pagina_actual"] == pagina else "secondary",
+            use_container_width=True,
+            on_click=ir_a_pagina,
+            args=(pagina,),
+        )
+st.markdown('<div class="af-nav-line"></div>', unsafe_allow_html=True)
+seccion = st.session_state["af_pagina_actual"]
 
 if seccion == "Laboratorio IA":
     cabecera("EXPERIMENTO ACADÉMICO", "Laboratorio IA", "Compara el aporte de metadatos, fuentes escritas y transcripciones sobre las 11 obras investigadas.")
