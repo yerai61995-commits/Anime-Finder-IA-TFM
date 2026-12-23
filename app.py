@@ -14,7 +14,7 @@ RESULTADOS = BASE / "resultados"
 FIGURAS = BASE / "visualizaciones"
 EVALUACION = BASE / "evaluacion_final"
 ETIQUETAS = {"metadata": "Metadatos", "texto": "Texto escrito", "audiovisual": "Transcripciones"}
-st.set_page_config(page_title="Anime Finder IA", page_icon="🔎", layout="wide")
+st.set_page_config(page_title="Anime Finder IA", page_icon="🎴", layout="wide")
 st.markdown("""<style>
 .block-container {max-width: 1480px; padding-top: 4.5rem; padding-bottom: 3rem;}
 [data-testid="stSidebar"] {border-right: 1px solid #342942;}
@@ -38,6 +38,36 @@ st.markdown("""<style>
 .af-card-tags {font-size:.82rem; color:#c7bdd8; height:2.7em; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
 @media (max-width:640px) {.block-container {padding-top:4rem;} .af-poster {height:260px;}}
 
+
+/* Identidad visual de Anime Finder IA; no modifica el comportamiento del motor. */
+.block-container {max-width: 1360px; padding-top: 2rem; }
+[data-testid="stAppViewContainer"] {background: radial-gradient(ellipse at 70% 0%, #211241 0%, #140e2a 45%, #110c22 100%);}
+[data-testid="stSidebar"] {background: linear-gradient(180deg,#1f123b,#160f2b 75%); border-right: 1px solid #5b4088;}
+[data-testid="stSidebar"] [role="radiogroup"] label {border-radius:11px; padding: 8px 10px;}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#32204c;}
+h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
+.af-visual-header {margin:0 0 1.1rem;}
+.af-visual-header img {width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 20px 55px #09041488;border:1px solid #7750a3;}
+.af-search-lead {text-align:center; font-size:1.04rem; color:#e7d8ff; margin:.1rem 0 1rem;}
+.af-feature {background:linear-gradient(125deg,#2c1a4b,#221536); border:1px solid #674b91;
+  border-radius:15px;min-height:110px;padding:1.1rem 1.15rem;margin:.5rem 0 .75rem; }
+.af-feature strong{display:block;color:#f8f2ff;font-size:1rem;margin-bottom:.3rem;}
+.af-feature span{color:#d2c2e8;font-size:.88rem;line-height:1.5;}
+.af-section-title {font-size:1.5rem;font-weight:750;margin:1.5rem 0 .8rem;color:#fcf6ff;}
+[data-testid="stForm"] {background:linear-gradient(120deg,#24143d,#1b1434);border:1px solid #74549f;border-radius:17px;}
+[data-testid="stForm"] input {font-size:1.06rem;}
+.stButton > button {border-radius:12px;border-color:#7854ad;}
+.stButton > button:hover {border-color:#d3afff;color:#faf5ff;}
+.stFormSubmitButton > button[kind="primary"] {
+  background:linear-gradient(90deg,#8451e6,#ba62e4);color:#fff;border:0;border-radius:12px;font-weight:750;
+}
+.af-note {color:#bfaed8;font-size:.85rem;margin:.1rem 0 .8rem;}
+@media (max-width:720px) {
+  .block-container {padding-top:1.2rem;}
+  .af-visual-header img {border-radius:11px;}
+  .af-feature {min-height:0;}
+}
+
 </style>""", unsafe_allow_html=True)
 
 
@@ -45,6 +75,20 @@ def cabecera(etiqueta, titulo, descripcion):
     # Solo se utiliza con textos fijos definidos en el código.
     st.markdown(f'<div class="af-hero"><div class="eyebrow">{etiqueta}</div><h1>{titulo}</h1><p>{descripcion}</p></div>', unsafe_allow_html=True)
 
+
+
+def mostrar_portada_anime():
+    """Portada ilustrada aprobada, sin controles dibujados que simulen interacción."""
+    portada = FIGURAS / "portada_anime_finder.webp"
+    if portada.exists():
+        st.markdown('<div class="af-visual-header">', unsafe_allow_html=True)
+        st.image(str(portada), use_container_width=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+    else:
+        cabecera("ANIME FINDER IA", "Descubre tu próxima historia",
+                 "Busca por tus temas y argumentos favoritos.")
+    st.markdown('<p class="af-search-lead">Escribe una historia o explora por temática. Las búsquedas y filtros que aparecen debajo son reales.</p>',
+                unsafe_allow_html=True)
 
 
 def tarjeta_catalogo(ficha, puesto):
@@ -200,7 +244,7 @@ if seccion == "Laboratorio IA":
                                     st.write(f"Fuente: {fuente['titulo']}")
                                     st.write(fuente["url"])
 elif seccion == "Buscador IA":
-    cabecera("DESCUBRE TU PRÓXIMA HISTORIA", "¿Qué anime te apetece ver?", "Describe una historia, un personaje o una temática. La búsqueda semántica compara el significado de tu consulta con argumentos y etiquetas disponibles.")
+    mostrar_portada_anime()
     try:
         catalogo = cargar_catalogo()
     except (OSError, ValueError, KeyError) as error:
@@ -242,7 +286,7 @@ elif seccion == "Buscador IA":
 
     opciones = vocabulario(catalogo)
     with st.form("catalogo_v2_form"):
-        consulta = st.text_area("Describe lo que buscas", placeholder="Ej. Romance escolar con una historia de amor y comedia", max_chars=800, height=100)
+        consulta = st.text_input("¿Qué anime, historia o temática buscas?", placeholder="Ej. Romance escolar con comedia y personajes profundos", max_chars=800, key="af_consulta_principal")
         modo = st.selectbox("Motor de búsqueda", modos, format_func=nombres_modo.get)
         with st.expander("Filtros avanzados (opcionales)"):
             a,b,c = st.columns(3)
@@ -258,6 +302,33 @@ elif seccion == "Buscador IA":
                 eps = st.slider("Episodios", 1, 300, (1, 100))
         buscar = st.form_submit_button("Buscar animes", type="primary", use_container_width=True)
     st.caption("IA narrativa: mayor profundidad en una muestra pequeña. IA por etiquetas: mayor cobertura. Resultados orientativos, no probabilidades de acierto.")
+
+    # Estas tarjetas solo explican funciones existentes. Los controles reales son los del formulario.
+    tarjetas = st.columns(3)
+    for columna, titulo, descripcion in zip(tarjetas,
+        ["Búsqueda inteligente", "IA semántica", "Catálogo de anime"],
+        ["Describe una trama, un personaje o un tema en tus propias palabras.",
+         "Compara significados con etiquetas o argumentos, según la fuente disponible.",
+         f"{numero(len(catalogo))} registros del catálogo original. La cobertura narrativa es menor."]):
+        with columna:
+            st.markdown(
+                '<div class="af-feature"><strong>' + escape(titulo) +
+                '</strong><span>' + escape(descripcion) + '</span></div>',
+                unsafe_allow_html=True,
+            )
+
+    st.markdown('<div class="af-section-title">Explorar por temática</div>', unsafe_allow_html=True)
+    st.markdown('<p class="af-note">Seleccionar una categoría rellena la consulta y ejecuta la búsqueda con el motor elegido.</p>',
+                unsafe_allow_html=True)
+    def buscar_tema(tema):
+        # Callback de Streamlit: se ejecuta antes del siguiente renderizado del formulario.
+        st.session_state["af_consulta_principal"] = tema
+        st.session_state["af_buscar_tema"] = True
+
+    for columna, tema in zip(st.columns(5), ["Acción", "Romance", "Fantasía", "Misterio", "Comedia"]):
+        with columna:
+            st.button(tema, key=f"af_tema_{tema}", use_container_width=True,
+                      on_click=buscar_tema, args=(tema,))
     with st.expander("Cobertura y funcionamiento de los motores"):
         a,b,c = st.columns(3)
         a.metric("QID narrativos", numero(n_qid))
@@ -269,6 +340,7 @@ elif seccion == "Buscador IA":
             st.write("Registro de revisión narrativa")
             st.dataframe(auditoria, hide_index=True)
             st.download_button("Exportar revisión CSV", auditoria.to_csv(index=False).encode('utf-8-sig'), "revision_narrativa.csv", "text/csv")
+    buscar = buscar or st.session_state.pop("af_buscar_tema", False)
     if buscar:
         st.session_state.pop("catalogo_v2_resultado", None)
         try:
