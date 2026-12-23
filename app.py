@@ -49,6 +49,13 @@ h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
 .af-visual-header {margin:0 0 1.1rem;}
 .af-visual-header img {width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 20px 55px #09041488;border:1px solid #7750a3;}
 .af-search-lead {text-align:center; font-size:1.04rem; color:#e7d8ff; margin:.1rem 0 1rem;}
+.af-floating-title {max-width:760px;margin:2.6rem auto 1.4rem;padding:1.4rem 1.8rem;
+  text-align:center;background:rgba(17,10,35,.70);border:1px solid rgba(198,151,248,.58);
+  border-radius:20px;backdrop-filter:blur(12px);box-shadow:0 18px 48px rgba(7,3,18,.48);}
+.af-floating-title p {font-size:.77rem;letter-spacing:.16em;font-weight:750;color:#e5baff;margin:0;}
+.af-floating-title h1 {font-size:clamp(2rem,4vw,3.8rem);margin:.35rem 0;color:#fff;}
+.af-floating-title span {font-size:1.05rem;color:#f0e2ff;}
+
 .af-feature {background:linear-gradient(125deg,#2c1a4b,#221536); border:1px solid #674b91;
   border-radius:15px;min-height:110px;padding:1.1rem 1.15rem;margin:.5rem 0 .75rem; }
 .af-feature strong{display:block;color:#f8f2ff;font-size:1rem;margin-bottom:.3rem;}
@@ -78,17 +85,52 @@ def cabecera(etiqueta, titulo, descripcion):
 
 
 def mostrar_portada_anime():
-    """Portada ilustrada aprobada, sin controles dibujados que simulen interacción."""
+    """Coloca la ilustración como fondo, detrás del buscador REAL de Streamlit."""
     portada = FIGURAS / "portada_anime_finder.webp"
     if portada.exists():
-        st.markdown('<div class="af-visual-header">', unsafe_allow_html=True)
-        st.image(str(portada), use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-    else:
-        cabecera("ANIME FINDER IA", "Descubre tu próxima historia",
-                 "Busca por tus temas y argumentos favoritos.")
-    st.markdown('<p class="af-search-lead">Escribe una historia o explora por temática. Las búsquedas y filtros que aparecen debajo son reales.</p>',
-                unsafe_allow_html=True)
+        # Streamlit no sirve imágenes locales como URL CSS: se incluyen como datos
+        # WebP (aprox. 118 KB) para que el fondo funcione también sin red.
+        import base64
+
+        imagen_css = base64.b64encode(portada.read_bytes()).decode("ascii")
+        st.markdown(
+            '<style>'
+            '[data-testid="stAppViewContainer"] {'
+            'background-image:'
+            'linear-gradient(180deg,rgba(14,9,30,.32) 0%,'
+            'rgba(17,10,35,.70) 48%,rgba(15,9,30,.96) 100%),'
+            'url("data:image/webp;base64,' + imagen_css + '");'
+            'background-size:cover;background-position:center top;'
+            'background-repeat:no-repeat;background-attachment:fixed;'
+            '}'
+            '[data-testid="stMain"] {background:transparent;}'
+            '[data-testid="stHeader"] {background:rgba(15,9,30,.46);}'
+            '[data-testid="stForm"] {'
+            'background:rgba(22,13,44,.88) !important;'
+            'backdrop-filter:blur(12px);border:1px solid #9a6ac8;'
+            'box-shadow:0 12px 36px rgba(8,4,22,.55);'
+            '}'
+            '.af-feature {background:rgba(27,16,51,.88);backdrop-filter:blur(9px);}'
+            '@media(max-width:720px) {'
+            '[data-testid="stAppViewContainer"] {background-position:55% top;'
+            'background-attachment:scroll;background-size:auto 100vh;}'
+            '}'
+            '</style>',
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        '<div class="af-floating-title">'
+        '<p>DESCUBRE TU PRÓXIMA HISTORIA</p>'
+        '<h1>Anime Finder IA</h1>'
+        '<span>Encuentra animes por sus argumentos, personajes y temáticas.</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<p class="af-search-lead">Escribe lo que te apetece ver. '
+        'La búsqueda y los filtros de abajo funcionan de verdad.</p>',
+        unsafe_allow_html=True,
+    )
 
 
 def tarjeta_catalogo(ficha, puesto):
