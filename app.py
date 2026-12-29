@@ -28,15 +28,37 @@ st.markdown("""<style>
 .af-hero p {color:#d8cde9; margin:.6rem 0 0; max-width: 760px;}
 [data-testid="stImage"] img {border-radius:10px;}
 .stFormSubmitButton > button[kind="primary"] {color:#201433;}
-.af-poster {width:100%; height:clamp(210px, 22vw, 320px); display:flex; align-items:center; justify-content:center; background:#110e19; border-radius:12px; overflow:hidden; position:relative;}
-.af-poster img {height:100%; width:100%; object-fit:contain; display:block;}
-.af-rank {position:absolute; top:10px; left:10px; background:#201433; color:#f5f1fc; border:1px solid #6c5097; border-radius:8px; padding:4px 9px; font-size:.8rem; font-weight:700;}
-.af-placeholder {color:#b4a8c9; font-size:.85rem;}
-.af-card-title {font-size:1.04rem; font-weight:700; color:#f5f1fc; line-height:1.32; height:3.96em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; margin:.65rem 0 .25rem; overflow-wrap:anywhere;}
-.af-card-meta {font-size:.82rem; color:#c7bdd8; min-height:2.6em; line-height:1.3;}
-.af-card-score {font-size:.9rem; font-weight:600; color:#e4d3ff; margin:.4rem 0;}
-.af-card-tags {font-size:.82rem; color:#c7bdd8; height:2.7em; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere;}
-@media (max-width:640px) {.block-container {padding-top:4rem;} .af-poster {height:260px;}}
+/* Fichas estilo catálogo: sólo presentación, sin modificar la clasificación. */
+.af-poster {width:100%; height:clamp(260px,28vw,390px);display:flex;align-items:center;
+ justify-content:center;background:#0d0c12;border-radius:12px;overflow:hidden;position:relative;
+ border:1px solid #30253b;}
+.af-poster img {height:100%;width:100%;object-fit:contain;display:block;}
+.af-poster:has(img) {background:linear-gradient(180deg,#13111a,#08080c);}
+.af-poster.af-top-pick {border-color:#9c75d5;box-shadow:0 0 0 1px rgba(175,133,229,.30);}
+.af-rank {position:absolute;top:10px;left:10px;background:rgba(22,16,36,.94);color:#fff;
+ border:1px solid #9873c7;border-radius:8px;padding:5px 9px;font-size:.81rem;font-weight:800;}
+.af-rank.af-rank-top {background:#7049a8;border-color:#bd98ed;}
+.af-placeholder {color:#b4a8c9;font-size:.85rem;text-align:center;padding:1rem;}
+.af-card-title {font-size:1.02rem;font-weight:750;color:#fff;line-height:1.34;height:2.7em;
+ overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ margin:.75rem 0 .35rem;overflow-wrap:anywhere;}
+.af-card-meta {font-size:.81rem;color:#c7c0d0;min-height:1.4em;line-height:1.35;}
+.af-card-score {display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+ color:#d5c7e4;font-size:.79rem;margin:.75rem 0 .4rem;}
+.af-card-score strong {font-weight:750;font-size:.96rem;color:#f5e6ff;white-space:nowrap;}
+.af-card-match {font-size:.79rem;color:#d9bdff;background:rgba(109,73,154,.16);
+ border:1px solid rgba(139,101,186,.30);border-radius:8px;padding:.42rem .5rem;
+ margin:.1rem 0 .65rem;}
+.af-card-match strong {color:#fff;font-weight:800;}
+.af-card-tags {font-size:.79rem;color:#c9c0d3;min-height:2.65em;line-height:1.35;overflow:hidden;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;}
+/* No cambia ningún otro panel: sólo los contenedores con una portada del catálogo. */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.af-poster) {
+ background:rgba(14,12,20,.96);border:1px solid #403148;border-radius:16px;
+ box-shadow:0 8px 26px rgba(5,3,14,.18);}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.af-poster):hover {
+ border-color:#9366ca;box-shadow:0 12px 30px rgba(5,3,14,.30);}
+@media (max-width:640px) {.block-container {padding-top:4rem;}.af-poster {height:330px;}}
 
 
 /* Identidad visual de Anime Finder IA; no modifica el comportamiento del motor. */
@@ -220,11 +242,18 @@ def tarjeta_catalogo(ficha, puesto):
     calificacion = ficha["score.arithmeticGeometricMean"]
     nota = f"{calificacion:.2f}/10" if pd.notna(calificacion) else "Sin puntuación"
     temas = ", ".join(lista(ficha.get("etiquetas_cercanas", ficha.get("tags")))[:3]) or "Sin etiquetas"
-    ranking = f" · Ranking {ficha['ranking']:.3f}" if "ranking" in ficha else ""
-    return (f'<div class="af-poster">{poster}<span class="af-rank">#{puesto}</span></div>'
+    puesto_destacado = puesto <= 3
+    clase_poster = "af-poster af-top-pick" if puesto_destacado else "af-poster"
+    clase_puesto = "af-rank af-rank-top" if puesto_destacado else "af-rank"
+    # La puntuación del buscador es relativa; no es una probabilidad de acierto.
+    puntuacion_busqueda = (f'<div class="af-card-match">Puntuación del buscador: '
+                           f'<strong>{ficha["ranking"]:.3f}</strong></div>'
+                           if "ranking" in ficha and pd.notna(ficha["ranking"]) else "")
+    return (f'<div class="{clase_poster}">{poster}<span class="{clase_puesto}">#{puesto}</span></div>'
             f'<div class="af-card-title" title="{titulo}">{titulo}</div>'
-            f'<div class="af-card-meta">{formato} · {anio} · Episodios: {episodios}</div>'
-            f'<div class="af-card-score">★ {nota}{ranking}</div>'
+            f'<div class="af-card-meta">{formato} · {anio} · {episodios} episodios</div>'
+            f'<div class="af-card-score"><span>Nota del catálogo</span><strong>{nota}</strong></div>'
+            f'{puntuacion_busqueda}'
             f'<div class="af-card-tags" title="{escape(temas, quote=True)}">{escape(temas)}</div>')
 
 def mostrar_figura(archivo, titulo, lectura):
@@ -535,12 +564,16 @@ elif seccion == "Buscador IA":
             columnas_exportar += [c for c in ("ranking", "similitud", "similitud_narrativa", "bonificacion", "id_mal_narrativa", "qid_narrativa") if c in resultado]
             tabla = resultado[columnas_exportar].copy()
             st.download_button("Exportar resultados CSV", tabla.to_csv(index=False).encode("utf-8-sig"), "catalogo_resultados.csv", "text/csv")
-            for i in range(0, min(len(resultado),limite),3):
-                columnas = st.columns(3)
-                for j, (col, (_, ficha)) in enumerate(zip(columnas, resultado.iloc[i:min(i+3,limite)].iterrows())):
+            # Más portadas visibles en escritorio, sin alterar el orden del ranking.
+            por_fila = 4
+            for i in range(0, min(len(resultado), limite), por_fila):
+                columnas = st.columns(por_fila, gap="medium")
+                for j, (col, (_, ficha)) in enumerate(
+                    zip(columnas, resultado.iloc[i:min(i + por_fila, limite)].iterrows())
+                ):
                     with col, st.container(border=True):
                         st.markdown(tarjeta_catalogo(ficha, i+j+1), unsafe_allow_html=True)
-                        with st.expander("Ficha y explicación del ranking"):
+                        with st.expander("Por qué se recomienda"):
                             st.text(str(ficha["title"]))
                             if "ranking" in ficha:
                                 st.write(f"Similitud de etiquetas: {ficha['similitud']:.3f} · ajuste temático: +{ficha['bonificacion']:.2f}")
