@@ -305,6 +305,17 @@ if seccion == "Laboratorio IA":
         st.stop()
     st.subheader("Comparación M1 · M2 · M3")
     st.caption(f"Recomendaciones semánticas sobre {len(animes)} series investigadas. Las puntuaciones no son porcentajes de compatibilidad.")
+    st.markdown(
+        '<div class="af-model-grid">'
+        '<div class="af-model-card"><small>MODELO M1</small><strong>Solo metadatos</strong>'
+        '<p>Punto de partida: características y etiquetas de las obras.</p></div>'
+        '<div class="af-model-card"><small>MODELO M2</small><strong>Metadatos y textos</strong>'
+        '<p>Añade información procedente de fuentes escritas.</p></div>'
+        '<div class="af-model-card"><small>MODELO M3</small><strong>Multimodal</strong>'
+        '<p>Combina metadatos, textos y transcripciones para comparar resultados.</p></div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     with st.form("consulta_form"):
         consulta = st.text_area("¿Qué te gustaría ver?", placeholder="Quiero una aventura de fantasía con magia y amistades profundas.", max_chars=800)
         modelo = st.selectbox("Modelo", ["M3", "M2", "M1"], format_func=lambda m: {"M3": "M3 · Multimodal (predeterminado)", "M2": "M2 · Metadatos + texto", "M1": "M1 · Solo metadatos"}[m])
@@ -557,10 +568,23 @@ elif seccion == "Investigación":
     b.metric("Fuentes escritas", "16")
     c.metric("Transcripciones", "8")
     d.metric("Palabras del corpus", "223.194")
+    st.markdown(
+        '<div class="af-research-steps">'
+        '<div class="af-research-step"><b>01 · RECOPILAR</b>Fuentes escritas y transcripciones</div>'
+        '<div class="af-research-step"><b>02 · PREPARAR</b>Limpiar y unificar el corpus</div>'
+        '<div class="af-research-step"><b>03 · ANALIZAR</b>Resumir, detectar patrones y visualizar</div>'
+        '<div class="af-research-step"><b>04 · EVALUAR</b>Comparar M1, M2 y M3</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     resumen, temas, modelos, ampliacion, fuentes = st.tabs(["Resumen global", "Análisis temático", "Modelos M1–M3", "Extensión narrativa", "Fuentes"])
     with resumen:
         st.subheader("Pregunta de investigación")
-        st.write("¿Qué información complementaria aportan las fuentes escritas y las transcripciones, y cómo puede ayudar a recuperar obras relevantes?")
+        st.markdown(
+            '<div class="af-question">¿Qué información complementaria aportan las fuentes '
+            'escritas y las transcripciones, y cómo puede ayudar a recuperar obras relevantes?</div>',
+            unsafe_allow_html=True,
+        )
         st.subheader("Síntesis global")
         st.write("Las fuentes escritas concentran descripciones de argumentos, relaciones entre personajes y mundos narrativos. En la muestra comparativa, las transcripciones de podcasts aportan más menciones relativas a humor, animación y romance. Los artículos académicos amplían el contexto hacia la puesta en escena, las comunidades de aficionados, las franquicias y la dimensión existencial de las historias.")
         st.write("La fantasía caracteriza especialmente a Frieren y Dandadan, el compañerismo a Spy × Family y la acción a Kaiju No. 8. Son patrones descriptivos de los documentos seleccionados, no valoraciones de calidad ni preferencias de todos los espectadores.")
@@ -611,18 +635,42 @@ elif seccion == "Investigación":
 elif seccion == "Sobre el proyecto":
     cabecera("DATA SCIENCE CON IA", "Anime Finder IA", "Prototipo académico de resumen multimodal, análisis de contenido y búsqueda semántica. The Big School · TFM 2026.")
     st.subheader("Arquitectura de la investigación")
-    st.markdown("**PDF, Wikipedia y SRT → Extracción y limpieza → Corpus unificado**")
+    st.markdown(
+        '<div class="af-process">PDF, Wikipedia y SRT → Extracción y limpieza '
+        '→ Corpus unificado</div>', unsafe_allow_html=True,
+    )
     a,b=st.columns(2)
     with a:
-        st.markdown("**Investigación**")
-        st.write("Corpus → TF-IDF y resumen → análisis temático → visualizaciones")
-        st.write("Corpus + metadatos → embeddings M1–M3 → evaluación académica")
+        st.markdown(
+            '<div class="af-architecture-card"><strong>Investigación principal</strong>'
+            '<p><em>01</em>Corpus → TF-IDF y resumen → análisis temático → visualizaciones</p>'
+            '<p><em>02</em>Corpus + metadatos → embeddings M1–M3 → evaluación académica</p>'
+            '</div>', unsafe_allow_html=True,
+        )
     with b:
-        st.markdown("**Ampliación independiente**")
-        st.write("Catálogo + argumentos de Wikipedia → embeddings → búsqueda narrativa → evaluación adicional")
-    st.markdown("**Salida común: aplicación Streamlit y resultados documentados en GitHub.**")
+        st.markdown(
+            '<div class="af-architecture-card"><strong>Ampliación independiente</strong>'
+            '<p><em>03</em>Catálogo + argumentos de Wikipedia → embeddings '
+            '→ búsqueda narrativa → evaluación adicional</p>'
+            '</div>', unsafe_allow_html=True,
+        )
+    st.markdown(
+        '<div class="af-output"><strong>Resultado común:</strong> '
+        'aplicación Streamlit y resultados documentados en GitHub.</div>',
+        unsafe_allow_html=True,
+    )
     st.subheader("Tecnologías")
-    st.write("Python · pandas · NumPy · scikit-learn / TF-IDF · Sentence Transformers / MiniLM · similitud coseno · Streamlit · GitHub.")
+    st.markdown(
+        '<div class="af-tech">Python · pandas · NumPy · scikit-learn / TF-IDF '
+        '· Sentence Transformers / MiniLM · similitud coseno · Streamlit · GitHub.</div>',
+        unsafe_allow_html=True,
+    )
     st.subheader("Límites y trabajo futuro")
-    st.write("Ampliar la cobertura de argumentos, validar las correspondencias por franquicia, mejorar consultas complejas, introducir juicios humanos independientes y facilitar la reproducción con datos autorizados. No es un servicio comercial ni un chatbot generativo.")
+    st.markdown(
+        '<div class="af-limit">Ampliar la cobertura de argumentos, validar las '
+        'correspondencias por franquicia, mejorar consultas complejas, introducir '
+        'juicios humanos independientes y facilitar la reproducción con datos '
+        'autorizados. No es un servicio comercial ni un chatbot generativo.</div>',
+        unsafe_allow_html=True,
+    )
     st.markdown("[Consultar README, notebook, resultados y condiciones de datos](https://github.com/yerai61995-commits/Anime-Finder-IA-TFM)")
