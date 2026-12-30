@@ -5,6 +5,7 @@ import re
 import numpy as np
 import pandas as pd
 import streamlit as st
+import requests
 from catalogo_v2 import preparar_catalogo, vocabulario, filtros, literal, interpretar, ranking_semantico, FORMATOS, lista
 from narrativa_v2 import cargar_propuestas, asociar_catalogo, calcular_vectores, ranking_narrativo
 from motor import PESOS, MODALIDADES, NOMBRE_MODELO, cargar_perfiles, ordenar, buscar_catalogo
@@ -309,9 +310,37 @@ def cargar_evidencias():
     fuentes = pd.read_csv(ruta_fuentes).set_index("id_fuente") if ruta_fuentes.exists() else None
     return fragmentos, vectores, fuentes
 
-@st.cache_data
+@st.cache_data(show_spinner="Preparando catálogo de anime…")
 def cargar_catalogo():
-    return preparar_catalogo(pd.read_json(DATOS / "catalogo_animes.json"))
+    """Utiliza la copia local del TFM o recupera su misma edición pública.
+
+    El fallback solo descarga metadatos: no publica argumentos, transcripciones
+    ni embeddings de la investigación académica.
+    """
+    ruta_local = DATOS / "catalogo_animes.json"
+    if ruta_local.is_file():
+        tabla = pd.read_json(ruta_local)
+    else:
+        fuente = (
+            "https://github.com/manami-project/anime-offline-database/"
+            "releases/download/2026-27/anime-offline-database-minified.json"
+        )
+        respuesta = requests.get(fuente, timeout=(20, 120))
+        respuesta.raise_for_status()
+        datos = respuesta.json()
+        if not isinstance(datos, dict) or not isinstance(datos.get("data"), list):
+            raise ValueError("La fuente pública no devolvió un catálogo válido.")
+        tabla = pd.json_normalize(datos["data"])
+        obligatorias = {
+            "title", "type", "animeSeason.year", "episodes", "tags",
+            "synonyms", "sources", "picture", "score.arithmeticGeometricMean",
+        }
+        ausentes = obligatorias.difference(tabla.columns)
+        if ausentes:
+            raise ValueError(
+                "El catálogo público no incluye: " + ", ".join(sorted(ausentes))
+            )
+    return preparar_catalogo(tabla)
 
 # Selección editorial para explorar; no representa estadísticas de tendencia.
 DESTACADOS = [
@@ -515,10 +544,20 @@ elif seccion == "Buscador IA":
     mostrar_portada_anime()
     try:
         catalogo = cargar_catalogo()
-    except (OSError, ValueError, KeyError) as error:
-        st.error(f"Catálogo local no disponible: {error}")
-        st.info("La sección Investigación se puede consultar sin los datos privados. Para buscar, prepara los archivos de documentacion/DATOS_LOCALES.md.")
+    except (OSError, ValueError, KeyError, requests.RequestException) as error:
+        st.error(f"No se pudo cargar el catálogo de animes: {error}")
+        st.info(
+            "En Streamlit Cloud se intenta descargar la edición pública 2026-27 "
+            "de Anime Offline Database. Si el servidor de origen falla, vuelve "
+            "a cargar la página. La sección Investigación sigue disponible."
+        )
         st.stop()
+    if not (DATOS / "catalogo_animes.json").is_file():
+        st.caption(
+            "Catálogo público de Anime Offline Database, edición 2026-27 "
+            "(ODbL/DbCL). La búsqueda por argumentos requiere los textos "
+            "narrativos locales del TFM, que no se publican en GitHub."
+        )
     ruta_narrativa = DATOS / "enriquecimiento_500" / "catalogo_enriquecido_500.json"
     propuestas = {}
     auditoria = None
