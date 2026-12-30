@@ -1,6 +1,7 @@
 from pathlib import Path
 from html import escape
 from urllib.parse import urlsplit
+import re
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -79,13 +80,29 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.af-poster):hover {
 
 h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
 .af-search-lead {text-align:center; font-size:1.04rem; color:#e7d8ff; margin:.1rem 0 1rem;}
-.af-floating-title {max-width:850px;margin:clamp(8.5rem,16vw,12.5rem) auto .8rem;
-  padding:.55rem 1.3rem;text-align:center;background:transparent;border:0;box-shadow:none;}
+.af-floating-title {max-width:760px;margin:clamp(7.5rem,13vw,11rem) auto 1.15rem 0;
+ padding:.55rem .35rem;text-align:left;background:transparent;border:0;box-shadow:none;}
 .af-floating-title p {font-size:.82rem;letter-spacing:.17em;font-weight:750;color:#ecd1ff;
  text-shadow:0 3px 14px #110622;margin:0;}
-.af-floating-title h1 {font-size:clamp(2.5rem,5vw,4.7rem);margin:.22rem 0;color:#fff;
- text-shadow:0 4px 25px #0e0522, 0 2px 4px #0e0522;}
-.af-floating-title span {font-size:1.15rem;color:#f8eefe;text-shadow:0 3px 16px #0b0322;}
+.af-floating-title h1 {font-family:Georgia,serif;font-size:clamp(2.6rem,5.6vw,5.2rem);
+ line-height:1.02;max-width:740px;margin:.32rem 0 .45rem;color:#fff;
+ text-shadow:0 4px 27px #0e0522, 0 2px 5px #0e0522;}
+.af-floating-title h1 em {font-style:italic;color:#d9a5ff;}
+.af-floating-title span {display:block;max-width:600px;font-size:1.05rem;color:#fff;
+ text-shadow:0 3px 16px #0b0322;}
+.af-featured-art {width:100%;height:clamp(140px,14vw,195px);overflow:hidden;
+ background:linear-gradient(130deg,#2c1f3a,#15101d);border-radius:12px;
+ border:1px solid #6c4a8f;display:flex;align-items:center;justify-content:center;}
+.af-featured-art img {width:100%;height:100%;object-fit:cover;display:block;}
+.af-featured-title {height:2.55em;overflow:hidden;font-size:.92rem;color:#fff;font-weight:700;
+ line-height:1.26;margin:.55rem 0 .3rem;display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow-wrap:anywhere;}
+.af-featured-info {color:#bfaed8;font-size:.77rem;min-height:1.5em;margin-bottom:.45rem;}
+.af-featured-wrap {background:rgba(22,14,39,.84);padding:.55rem;border-radius:14px;
+ border:1px solid rgba(136,96,189,.4);}
+.af-featured-wrap:has(img):hover {border-color:#b78cf3;}
+.af-mylist-lead {color:#ddcfed;max-width:800px;line-height:1.55;}
+.af-featured-caption {color:#baabce;font-size:.84rem;margin:-.35rem 0 .7rem;}
 
 .af-feature {background:linear-gradient(125deg,#2c1a4b,#221536); border:1px solid #674b91;
   border-radius:15px;min-height:110px;padding:1.1rem 1.15rem;margin:.5rem 0 .75rem; }
@@ -102,8 +119,8 @@ h1,h2,h3 {color:#f9f4ff; letter-spacing:-.02em;}
 .af-note {color:#bfaed8;font-size:.85rem;margin:.1rem 0 .8rem;}
 @media (max-width:720px) {
   .block-container {padding: 4rem .85rem 2rem;}
-  .af-floating-title {margin:6rem auto .7rem;}
-  .af-floating-title h1 {font-size:2.4rem;}
+  .af-floating-title {margin:6rem 0 1rem;text-align:left;}
+  .af-floating-title h1 {font-size:2.65rem;}
   .af-feature {min-height:0;}
   .af-brand {text-align:center;}
 }
@@ -211,8 +228,9 @@ def mostrar_portada_anime():
     st.markdown(
         '<div class="af-floating-title">'
         '<p>DESCUBRE TU PRÓXIMA HISTORIA</p>'
-        '<h1>Anime Finder IA</h1>'
-        '<span>Encuentra animes por sus argumentos, personajes y temáticas.</span>'
+        '<h1>Encuentra tu <em>próximo anime</em></h1>'
+        '<span>Descubre historias por sus argumentos, personajes y temáticas, '
+        'con investigación multimodal e inteligencia artificial.</span>'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -242,14 +260,15 @@ def tarjeta_catalogo(ficha, puesto):
     calificacion = ficha["score.arithmeticGeometricMean"]
     nota = f"{calificacion:.2f}/10" if pd.notna(calificacion) else "Sin puntuación"
     temas = ", ".join(lista(ficha.get("etiquetas_cercanas", ficha.get("tags")))[:3]) or "Sin etiquetas"
-    puesto_destacado = puesto <= 3
+    puesto_destacado = puesto is not None and puesto <= 3
     clase_poster = "af-poster af-top-pick" if puesto_destacado else "af-poster"
     clase_puesto = "af-rank af-rank-top" if puesto_destacado else "af-rank"
     # La puntuación del buscador es relativa; no es una probabilidad de acierto.
     puntuacion_busqueda = (f'<div class="af-card-match">Puntuación del buscador: '
                            f'<strong>{ficha["ranking"]:.3f}</strong></div>'
                            if "ranking" in ficha and pd.notna(ficha["ranking"]) else "")
-    return (f'<div class="{clase_poster}">{poster}<span class="{clase_puesto}">#{puesto}</span></div>'
+    medalla = f'<span class="{clase_puesto}">#{puesto}</span>' if puesto is not None else ""
+    return (f'<div class="{clase_poster}">{poster}{medalla}</div>'
             f'<div class="af-card-title" title="{titulo}">{titulo}</div>'
             f'<div class="af-card-meta">{formato} · {anio} · {episodios} episodios</div>'
             f'<div class="af-card-score"><span>Nota del catálogo</span><strong>{nota}</strong></div>'
@@ -294,9 +313,85 @@ def cargar_evidencias():
 def cargar_catalogo():
     return preparar_catalogo(pd.read_json(DATOS / "catalogo_animes.json"))
 
+# Selección editorial para explorar; no representa estadísticas de tendencia.
+DESTACADOS = [
+    ("Frieren", "52991"),
+    ("Jujutsu Kaisen", "40748"),
+    ("Demon Slayer", "38000"),
+    ("Your Name", "32281"),
+    ("One Piece", "21"),
+]
+
+
+def ids_guardados():
+    """Los identificadores permanecen en la URL (marcador compartible).
+
+    No se almacenan listas de personas diferentes en el servidor.
+    """
+    raw = st.query_params.get("mi_lista", "")
+    if not isinstance(raw, str):
+        return []
+    ids = []
+    for parte in raw.split(",")[:100]:
+        if parte.isdigit():
+            valor = int(parte)
+            if valor not in ids:
+                ids.append(valor)
+    return ids
+
+
+def alternar_guardado(identificador):
+    ids = ids_guardados()
+    if identificador in ids:
+        ids.remove(identificador)
+    elif len(ids) < 100:
+        ids.append(identificador)
+    if ids:
+        st.query_params["mi_lista"] = ",".join(str(x) for x in ids)
+    elif "mi_lista" in st.query_params:
+        del st.query_params["mi_lista"]
+
+
+def fichas_destacadas(catalogo):
+    """Encuentra cinco obras del catálogo por su ID MAL, no por una tendencia inventada."""
+    buscadas = {mal: nombre for nombre, mal in DESTACADOS}
+    encontradas = {}
+    patron = re.compile(r"https?://(?:www\.)?myanimelist\.net/anime/(\d+)(?:/|$)")
+    for indice, fuentes in catalogo["sources"].items():
+        for fuente in lista(fuentes):
+            coincidencia = patron.match(fuente)
+            if coincidencia:
+                mal = coincidencia.group(1)
+                if mal in buscadas and mal not in encontradas and not catalogo.at[indice, "_adulto"]:
+                    encontradas[mal] = (indice, catalogo.loc[indice])
+        if len(encontradas) == len(buscadas):
+            break
+    return [(nombre, *encontradas[mal]) for nombre, mal in DESTACADOS if mal in encontradas]
+
+
+def miniatura_destacada(ficha, nombre):
+    img = ficha.get("picture")
+    portada = '<span class="af-placeholder">Portada no disponible</span>'
+    if isinstance(img, str):
+        try:
+            partes = urlsplit(img)
+            if partes.scheme == "https" and partes.hostname and not partes.username and not partes.password:
+                url = escape(img, quote=True)
+                portada = f'<img src="{url}" alt="Portada de {escape(nombre, quote=True)}" loading="lazy" referrerpolicy="no-referrer">'
+        except ValueError:
+            pass
+    nota = ficha.get("score.arithmeticGeometricMean")
+    etiqueta = f"Nota del catálogo: {nota:.1f}/10" if pd.notna(nota) else "Sin puntuación"
+    return (
+        f'<div class="af-featured-art">{portada}</div>'
+        f'<div class="af-featured-title">{escape(nombre)}</div>'
+        f'<div class="af-featured-info">{escape(etiqueta)}</div>'
+    )
+
+
 # Navegación superior real, sin menú lateral. Los botones actualizan la página
 # antes de que Streamlit dibuje el contenido; no alteran las búsquedas guardadas.
-PAGINAS = ["Buscador IA", "Laboratorio IA", "Investigación", "Sobre el proyecto"]
+PAGINAS = ["Buscador IA", "Mi lista", "Laboratorio IA", "Investigación", "Sobre el proyecto"]
 if st.session_state.get("af_pagina_actual") not in PAGINAS:
     st.session_state["af_pagina_actual"] = "Buscador IA"
 
@@ -305,7 +400,7 @@ def ir_a_pagina(pagina):
     st.session_state["af_pagina_actual"] = pagina
 
 
-marca, *opciones_menu = st.columns([1.48, 1, 1, 1, 1.28], gap="small")
+marca, *opciones_menu = st.columns([1.5, 1.05, .75, 1.1, 1, 1.28], gap="small")
 with marca:
     st.markdown(
         '<div class="af-brand">Anime Finder <span>IA</span>'
@@ -476,6 +571,24 @@ elif seccion == "Buscador IA":
         buscar = st.form_submit_button("Buscar animes", type="primary", use_container_width=True)
     st.caption("IA narrativa: mayor profundidad en una muestra pequeña. IA por etiquetas: mayor cobertura. Resultados orientativos, no probabilidades de acierto.")
 
+    # Una selección visual de títulos reales, no un ranking ni una tendencia calculada.
+    destacados = fichas_destacadas(catalogo)
+    if destacados:
+        st.markdown('<div class="af-section-title">Animes destacados</div>', unsafe_allow_html=True)
+        st.markdown('<p class="af-featured-caption">Cinco títulos para explorar. Es una selección editorial, no el resultado de los modelos M1–M3 ni una lista de tendencias.</p>', unsafe_allow_html=True)
+        ids_lista = set(ids_guardados())
+        for columna, (nombre, identificador, ficha) in zip(st.columns(len(destacados), gap="small"), destacados):
+            with columna:
+                st.markdown('<div class="af-featured-wrap">' + miniatura_destacada(ficha, nombre) + '</div>', unsafe_allow_html=True)
+                guardado = identificador in ids_lista
+                st.button(
+                    "Quitar de Mi lista" if guardado else "Guardar en Mi lista",
+                    key=f"af_destacado_{identificador}",
+                    use_container_width=True,
+                    on_click=alternar_guardado,
+                    args=(int(identificador),),
+                )
+
     # Estas tarjetas solo explican funciones existentes. Los controles reales son los del formulario.
     tarjetas = st.columns(3)
     for columna, titulo, descripcion in zip(tarjetas,
@@ -568,11 +681,18 @@ elif seccion == "Buscador IA":
             por_fila = 4
             for i in range(0, min(len(resultado), limite), por_fila):
                 columnas = st.columns(por_fila, gap="medium")
-                for j, (col, (_, ficha)) in enumerate(
+                for j, (col, (identificador, ficha)) in enumerate(
                     zip(columnas, resultado.iloc[i:min(i + por_fila, limite)].iterrows())
                 ):
                     with col, st.container(border=True):
                         st.markdown(tarjeta_catalogo(ficha, i+j+1), unsafe_allow_html=True)
+                        st.button(
+                            "Quitar de Mi lista" if identificador in ids_guardados() else "Guardar en Mi lista",
+                            key=f"af_busqueda_guardar_{identificador}",
+                            use_container_width=True,
+                            on_click=alternar_guardado,
+                            args=(int(identificador),),
+                        )
                         with st.expander("Por qué se recomienda"):
                             st.text(str(ficha["title"]))
                             if "ranking" in ficha:
@@ -593,6 +713,54 @@ elif seccion == "Buscador IA":
                                     st.write(f"[Ficha MyAnimeList]({url})")
                                     break
     st.caption("Catálogo: Anime Offline Database (manami-project), instantánea del TFM. Se ocultan registros con etiquetas explícitas de contenido adulto; el filtro es orientativo. Los registros sin etiquetas no se puntúan semánticamente. Las portadas dependen de sus servidores externos.")
+
+elif seccion == "Mi lista":
+    cabecera(
+        "GUARDA LO QUE QUIERES VER",
+        "Mi lista de anime",
+        "Guarda animes desde los destacados o los resultados del buscador."
+    )
+    st.markdown(
+        '<p class="af-mylist-lead">Los animes elegidos se guardan en la dirección web '
+        'de esta página: añádela a favoritos para recuperarlos más adelante o '
+        'compártela con quien quieras. No hace falta cuenta ni se guardan datos '
+        'personales en el servidor.</p>',
+        unsafe_allow_html=True,
+    )
+    guardados = ids_guardados()
+    if not guardados:
+        st.info("Tu lista está vacía. Ve al Buscador IA para añadir animes.")
+        st.button("Explorar animes", on_click=ir_a_pagina, args=("Buscador IA",))
+    else:
+        try:
+            catalogo_lista = cargar_catalogo()
+        except (OSError, ValueError, KeyError) as error:
+            st.error(f"No se pudo cargar tu lista: {error}")
+            st.stop()
+        validos = [i for i in guardados if 0 <= i < len(catalogo_lista) and not catalogo_lista.at[i, "_adulto"]]
+        st.caption(f"{len(validos)} animes guardados · Para conservar tu lista después de cerrar el navegador, guarda esta página en favoritos.")
+        if validos:
+            exportar = catalogo_lista.loc[validos, ["title", "type", "animeSeason.year", "episodes"]].copy()
+            exportar.insert(0, "ID_catalogo", validos)
+            st.download_button(
+                "Descargar mi lista (CSV)",
+                exportar.to_csv(index=False).encode("utf-8-sig"),
+                "mi_lista_anime_finder.csv",
+                "text/csv",
+            )
+            for inicio in range(0, len(validos), 4):
+                columnas = st.columns(4, gap="medium")
+                for columna, identificador in zip(columnas, validos[inicio:inicio + 4]):
+                    with columna, st.container(border=True):
+                        ficha = catalogo_lista.loc[identificador]
+                        st.markdown(tarjeta_catalogo(ficha, None), unsafe_allow_html=True)
+                        st.button(
+                            "Quitar de Mi lista",
+                            key=f"af_lista_quitar_{identificador}",
+                            use_container_width=True,
+                            on_click=alternar_guardado,
+                            args=(int(identificador),),
+                        )
 
 elif seccion == "Investigación":
     cabecera("RESUMEN MULTIMODAL · TFM", "De los datos a los insights", "Investigación sobre cómo las fuentes escritas y las transcripciones aportan información temática complementaria acerca del anime.")
