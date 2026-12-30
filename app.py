@@ -560,6 +560,11 @@ elif seccion == "Buscador IA":
             a,b,c = st.columns(3)
             with a:
                 tipos = st.multiselect("Formato", list(FORMATOS), format_func=FORMATOS.get)
+                tema_rapido = st.selectbox(
+                    "Temática (opcional)",
+                    ["Cualquiera", "Acción", "Romance", "Fantasía", "Misterio", "Comedia"],
+                    help="Filtra por temática sin cambiar el motor de búsqueda.",
+                )
                 temas = st.multiselect("Etiquetas obligatorias (todas)", opciones)
             with b:
                 limitar_anios = st.checkbox("Filtrar por año")
@@ -603,18 +608,6 @@ elif seccion == "Buscador IA":
                 unsafe_allow_html=True,
             )
 
-    st.markdown('<div class="af-section-title">Explorar por temática</div>', unsafe_allow_html=True)
-    st.markdown('<p class="af-note">Seleccionar una categoría rellena la consulta y ejecuta la búsqueda con el motor elegido.</p>',
-                unsafe_allow_html=True)
-    def buscar_tema(tema):
-        # Callback de Streamlit: se ejecuta antes del siguiente renderizado del formulario.
-        st.session_state["af_consulta_principal"] = tema
-        st.session_state["af_buscar_tema"] = True
-
-    for columna, tema in zip(st.columns(5), ["Acción", "Romance", "Fantasía", "Misterio", "Comedia"]):
-        with columna:
-            st.button(tema, key=f"af_tema_{tema}", use_container_width=True,
-                      on_click=buscar_tema, args=(tema,))
     with st.expander("Cobertura y funcionamiento de los motores"):
         a,b,c = st.columns(3)
         a.metric("QID narrativos", numero(n_qid))
@@ -626,13 +619,23 @@ elif seccion == "Buscador IA":
             st.write("Registro de revisión narrativa")
             st.dataframe(auditoria, hide_index=True)
             st.download_button("Exportar revisión CSV", auditoria.to_csv(index=False).encode('utf-8-sig'), "revision_narrativa.csv", "text/csv")
-    buscar = buscar or st.session_state.pop("af_buscar_tema", False)
     if buscar:
         st.session_state.pop("catalogo_v2_resultado", None)
         try:
             modo_muestra = modo in ("Narrativa + etiquetas", "Solo etiquetas (muestra narrativa)")
             semantico = modo != "Literal (título o etiquetas)"
-            seleccion = filtros(muestra if modo_muestra else catalogo, tipos, anios if limitar_anios else None, nota, temas, eps if limitar_episodios else None)
+            tematicas = {
+                "Acción": "action", "Romance": "romance", "Fantasía": "fantasy",
+                "Misterio": "mystery", "Comedia": "comedy",
+            }
+            etiquetas_elegidas = list(temas)
+            if tema_rapido in tematicas and tematicas[tema_rapido] not in etiquetas_elegidas:
+                etiquetas_elegidas.append(tematicas[tema_rapido])
+            seleccion = filtros(
+                muestra if modo_muestra else catalogo,
+                tipos, anios if limitar_anios else None, nota,
+                etiquetas_elegidas, eps if limitar_episodios else None,
+            )
             if semantico and not consulta.strip():
                 st.warning("Escribe una consulta para usar la búsqueda semántica.")
             elif semantico and not seleccion.empty:
