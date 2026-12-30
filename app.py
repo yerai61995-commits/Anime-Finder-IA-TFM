@@ -1,7 +1,11 @@
 from pathlib import Path
 from html import escape
 from urllib.parse import urlsplit
+import base64
+import binascii
+import io
 import re
+import tempfile
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -292,8 +296,44 @@ def cargar_modelo():
 
 @st.cache_data
 def cargar_datos():
-    animes, perfiles = cargar_perfiles(DATOS / "perfiles_semanticos.npz")
-    metadata = pd.read_json(DATOS / "metadata_animes.json")
+    """Mantiene los archivos originales en local y usa secretos en la nube.
+
+    En Streamlit Cloud se necesitan los mismos perfiles numéricos ya evaluados,
+    no versiones inventadas o recalculadas a partir de otras fuentes.
+    """
+    ruta_perfiles = DATOS / "perfiles_semanticos.npz"
+    ruta_metadata = DATOS / "metadata_animes.json"
+    if ruta_perfiles.is_file() and ruta_metadata.is_file():
+        animes, perfiles = cargar_perfiles(ruta_perfiles)
+        metadata = pd.read_json(ruta_metadata)
+    else:
+        try:
+            secretos = st.secrets["laboratorio"]
+            perfiles_b64 = secretos["perfiles_npz_base64"]
+            metadata_b64 = secretos["metadata_json_base64"]
+        except (FileNotFoundError, KeyError) as error:
+            raise FileNotFoundError(
+                "Faltan los perfiles multimodales del laboratorio. El propietario "
+                "de la app debe configurar los secretos privados en Streamlit Cloud "
+                "según documentacion/DATOS_LOCALES.md."
+            ) from error
+
+        try:
+            contenido_perfiles = base64.b64decode(perfiles_b64, validate=True)
+            contenido_metadata = base64.b64decode(metadata_b64, validate=True)
+        except (binascii.Error, ValueError, TypeError) as error:
+            raise ValueError(
+                "Los datos privados del laboratorio no tienen un formato válido."
+            ) from error
+
+        # El motor existente valida forma, normalización e identificadores.
+        # El archivo temporal se borra al salir de este bloque.
+        with tempfile.TemporaryDirectory(prefix="anime_finder_lab_") as temporal:
+            destino = Path(temporal) / "perfiles_semanticos.npz"
+            destino.write_bytes(contenido_perfiles)
+            animes, perfiles = cargar_perfiles(destino)
+        metadata = pd.read_json(io.BytesIO(contenido_metadata))
+
     if metadata["anime"].duplicated().any() or set(metadata["anime"]) != set(animes):
         raise ValueError("Los metadatos no coinciden con los perfiles.")
     return animes, perfiles, metadata.set_index("anime")
@@ -495,7 +535,21 @@ if seccion == "Laboratorio IA":
         consulta_real, modelo_real, cantidad_real, vector, resultados = st.session_state["ultima_busqueda"]
         st.subheader(f"Resultados · {modelo_real}")
         st.caption(f"Consulta: {consulta_real}")
-        ver_evidencias = st.checkbox("Ver fragmentos originales (solo para revisión privada)", value=False)
+        evidencias_locales = all(
+            (DATOS / nombre).is_file()
+            for nombre in ("fragmentos_semanticos.json", "embeddings_fragmentos.npy")
+        )
+        ver_evidencias = st.checkbox(
+            "Ver fragmentos originales (solo para revisión privada)",
+            value=False,
+            disabled=not evidencias_locales,
+        )
+        if not evidencias_locales:
+            st.caption(
+                "Los fragmentos originales no se distribuyen en la web pública. "
+                "M1, M2 y M3 sí utilizan sus perfiles numéricos originales para "
+                "calcular las recomendaciones."
+            )
         if ver_evidencias and modelo_real != "M1":
             try:
                 fragmentos, vectores, fuentes = cargar_evidencias()
