@@ -6,6 +6,7 @@ import binascii
 import io
 import re
 import tempfile
+import zlib
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -616,15 +617,35 @@ elif seccion == "Buscador IA":
     propuestas = {}
     auditoria = None
     muestra = catalogo.iloc[:0].copy()
-    if ruta_narrativa.exists():
-        try:
+    try:
+        if ruta_narrativa.is_file():
             propuestas, auditoria = cargar_propuestas(ruta_narrativa)
+        else:
+            # La copia privada del TFM no se publica en GitHub. Si el propietario
+            # la ha configurado en Streamlit Cloud, restaurar temporalmente
+            # los mismos registros sin cambiar la evaluación ni el ranking.
+            try:
+                contenido_b64 = st.secrets["narrativa"]["catalogo_zlib_base64"]
+            except (FileNotFoundError, KeyError):
+                contenido_b64 = None
+            if contenido_b64:
+                contenido_comprimido = base64.b64decode(contenido_b64, validate=True)
+                contenido_json = zlib.decompress(contenido_comprimido)
+                with tempfile.TemporaryDirectory(prefix="anime_narrativa_") as temporal:
+                    ruta_temporal = Path(temporal) / "catalogo_enriquecido_500.json"
+                    ruta_temporal.write_bytes(contenido_json)
+                    propuestas, auditoria = cargar_propuestas(ruta_temporal)
+        if propuestas:
             muestra = asociar_catalogo(catalogo, propuestas)
             muestra = muestra.loc[~muestra['_adulto'] & muestra['tags'].map(bool)]
-        except (OSError, ValueError, KeyError) as error:
-            st.warning(f"Muestra narrativa no disponible: {error}")
-    else:
-        st.info("No se encontró el archivo local de argumentos; continúa disponible el catálogo por etiquetas.")
+    except (OSError, ValueError, KeyError, binascii.Error, zlib.error) as error:
+        st.warning(f"Muestra narrativa no disponible: {error}")
+    if muestra.empty:
+        st.info(
+            "El motor narrativo no está habilitado en esta instalación: faltan "
+            "los argumentos revisados o no hay asociaciones válidas. "
+            "Puedes utilizar Semántica IA o búsqueda literal mientras tanto."
+        )
     modos = (["Narrativa + etiquetas", "Solo etiquetas (muestra narrativa)"] if not muestra.empty else []) + ["Semántica IA", "Literal (título o etiquetas)"]
     elegibles = int((~catalogo['_adulto']).sum())
     con_etiquetas = int((~catalogo['_adulto'] & catalogo['tags'].map(bool)).sum())
@@ -766,7 +787,12 @@ elif seccion == "Buscador IA":
                 st.write("Temas detectados (bonificación experimental, no filtros): " + ", ".join(sugeridas))
             st.caption("La puntuación de catálogo sobre 10 es diferente de la puntuación del motor de búsqueda.")
         if resultado.empty:
-            st.info("Sin resultados. Prueba a retirar filtros o cambiar la consulta.")
+            st.info(
+                "Sin resultados para esta consulta con el motor y los filtros seleccionados. "
+                "Prueba a quitar las etiquetas obligatorias o elegir «Cualquiera» "
+                "en temática. Si buscas una historia por su argumento, utiliza "
+                "«Narrativa + etiquetas» cuando esté disponible."
+            )
         else:
             limite = st.selectbox("Resultados visibles", [12, 24, 48], index=0)
             columnas_exportar = ["title", "type", "animeSeason.year", "episodes", "score.arithmeticGeometricMean"]
