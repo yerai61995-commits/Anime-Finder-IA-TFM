@@ -32,15 +32,81 @@ def filtros(df, formatos=(), anios=None, nota=0, etiquetas=(), episodios=None):
     if episodios is not None: mask &= df['episodes'].between(*episodios)
     return df.loc[mask].copy()
 
+# Traducciones orientativas para la búsqueda por palabras clave sin IA.
+# No sustituyen la comprensión narrativa ni presuponen información sobre tramas.
+SINONIMOS_ETIQUETAS = {
+    'romantico': 'romance', 'romantica': 'romance', 'amor': 'romance',
+    'enamorado': 'romance', 'enamorada': 'romance', 'enamorados': 'romance',
+    'escolar': 'school', 'escuela': 'school', 'instituto': 'school',
+    'colegio': 'school', 'secundaria': 'school',
+    'fantasia': 'fantasy', 'magia': 'magic',
+    'aventura': 'adventure', 'aventuras': 'adventure',
+    'comedia': 'comedy', 'humor': 'comedy',
+    'accion': 'action', 'misterio': 'mystery',
+    'terror': 'horror', 'deporte': 'sports', 'deportes': 'sports',
+    'zombis': 'zombie', 'zombies': 'zombie',
+}
+PALABRAS_GENERICAS = {
+    'un', 'una', 'unos', 'unas', 'de', 'del', 'el', 'la', 'los', 'las',
+    'en', 'por', 'para', 'con', 'sin', 'y', 'o', 'a', 'al', 'que',
+    'quiero', 'busco', 'buscar', 'recomienda', 'recomiendas',
+    'anime', 'animes', 'serie', 'series', 'historia', 'historias',
+    'sobre', 'donde', 'hay', 'tenga', 'tengan', 'sea', 'es', 'se',
+    'su', 'sus', 'mi', 'me', 'muy', 'mas', 'como', 'pero', 'tipo',
+}
+
+
 def literal(df, consulta):
-    q=normalizar(consulta.strip())
-    if not q: return df.copy()
-    mask=np.ones(len(df),dtype=bool)
-    for t in q.split(): mask &= df['_literal'].str.contains(t,regex=False).to_numpy()
-    r=df.loc[mask].copy()
-    r['_exacto']=r['title'].map(normalizar).eq(q)
-    r['_titulo']=r['title'].map(normalizar).str.contains(q,regex=False)
-    return r.sort_values(['_exacto','_titulo','title'],ascending=[False,False,True])
+    """Primero coincidencia literal; si falla, palabras clave orientativas.
+
+    El fallback solo utiliza palabras presentes en títulos, alias o etiquetas.
+    Nunca inventa argumentos ni aplica los pesos de los modelos académicos.
+    """
+    q = normalizar(consulta.strip())
+    if not q:
+        return df.copy()
+    palabras = re.findall(r'[a-z0-9]+', q)
+    if not palabras:
+        return df.iloc[:0].copy()
+
+    mask = np.ones(len(df), dtype=bool)
+    for palabra in palabras:
+        mask &= df['_literal'].str.contains(palabra, regex=False).to_numpy()
+    if mask.any():
+        r = df.loc[mask].copy()
+        r['_exacto'] = r['title'].map(normalizar).eq(q)
+        r['_titulo'] = r['title'].map(normalizar).str.contains(q, regex=False)
+        r['_coincidencia_literal'] = 'literal'
+        return r.sort_values(
+            ['_exacto', '_titulo', 'title'], ascending=[False, False, True]
+        )
+
+    # Una descripción larga rara vez coincide palabra por palabra.
+    # Ofrecer coincidencias PARCIALES claramente etiquetadas, nunca semánticas.
+    claves = list(dict.fromkeys(
+        SINONIMOS_ETIQUETAS.get(palabra, palabra)
+        for palabra in palabras
+        if palabra not in PALABRAS_GENERICAS and len(palabra) >= 3
+    ))
+    if not claves:
+        return df.iloc[:0].copy()
+    conteos = np.zeros(len(df), dtype=np.int16)
+    for palabra in claves:
+        conteos += df['_literal'].str.contains(
+            palabra, regex=False
+        ).to_numpy(dtype=np.int16)
+    # Si hay varias palabras informativas, exigir al menos dos coincidencias.
+    minimo = 2 if len(claves) >= 2 else 1
+    mask = conteos >= minimo
+    if not mask.any():
+        return df.iloc[:0].copy()
+    r = df.loc[mask].copy()
+    r['_palabras_coincidentes'] = conteos[mask]
+    r['_coincidencia_literal'] = 'parcial'
+    return r.sort_values(
+        ['_palabras_coincidentes', 'title'], ascending=[False, True],
+        kind='stable',
+    )
 
 def interpretar(consulta):
     q=normalizar(consulta)
